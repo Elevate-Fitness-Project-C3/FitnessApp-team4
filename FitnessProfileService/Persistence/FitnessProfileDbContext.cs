@@ -20,5 +20,42 @@ namespace FitnessProfileService.Persistence
 
             modelBuilder.ApplyConfigurationsFromAssembly(typeof(FitnessProfileDbContext).Assembly);
         }
+
+        public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+        {
+            return SaveChangesAsync(acceptAllChangesOnSuccess: true, cancellationToken);
+        }
+
+        public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+        {
+            ApplyAuditTimestamps();
+
+            return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+        }
+
+        private void ApplyAuditTimestamps()
+        {
+
+            var now = DateTimeOffset.UtcNow;
+
+            foreach (var entry in ChangeTracker.Entries<BaseEntity>())
+            {
+                if (entry.State == EntityState.Added)
+                {
+
+                    entry.Entity.CreatedAt = now;
+
+                    entry.Entity.UpdatedAt = null;
+                }
+                else if (entry.State == EntityState.Modified)
+                {
+
+                    entry.Entity.UpdatedAt = now;
+
+                    entry.Property(be => be.CreatedAt).IsModified = false;
+                }
+
+            }
+        }
     }
 }

@@ -13,6 +13,11 @@ services:
     environment:
       <<: *service-environment
       ConnectionStrings__DefaultConnection: "Server=sql-server,1433;Database=FitnessProfileDb;User Id=sa;Password=${SQL_SA_PASSWORD:?Set SQL_SA_PASSWORD in .env};Encrypt=True;TrustServerCertificate=True"
+      Jwt__Issuer: "IdentityService"
+      Jwt__Audience: "${IDENTITY_JWT_AUDIENCE:?Set IDENTITY_JWT_AUDIENCE in .env}"
+      RsaKeys__PublicKeyPath: "/var/lib/identity/keys/public.pem"
+    volumes:
+      - identity-rsa-keys:/var/lib/identity/keys:ro
     depends_on: *sql-dependency
 
   identity-service:

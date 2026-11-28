@@ -2,15 +2,15 @@
 {
     public enum FitnessGoal
     {
-        GainWeight,
+        GainWeight = 1,
 
-        LoseWeight,
+        LoseWeight = 2,
 
-        GetFitter,
+        GetFitter = 3,
 
-        GainMoreFlexibility,
+        GainMoreFlexibility = 4,
 
-        LearnTheBasics,
+        LearnTheBasics = 5
 
     }
 }

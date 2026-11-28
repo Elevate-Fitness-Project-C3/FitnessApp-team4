@@ -2,8 +2,8 @@
 {
     public enum TrainingExperienceLevel
     {
-        Beginner,
-        Intermediate,
-        Advanced,
+        Beginner = 1,
+        Intermediate = 2,
+        Advanced = 3
     }
 }
