@@ -1,15 +1,19 @@
-.git
-.vs
+# Keep local build artifacts and secrets out of the service build context.
+**/.git
+**/.vs
+**/.vscode
+**/.idea
 **/bin
 **/obj
 **/*.user
+**/.env
+**/.env.*
+!**/.env.example
 **/*.pem
 **/*.pfx
 **/*.key
-**/.env
-**/appsettings.Local.json
-
-**/.env.*
 **/*.p12
-**/*.snk
-**/TestResults
+**/secrets.json
+.secrets
+secrets
+sql-init
