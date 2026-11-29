@@ -9,8 +9,14 @@ x-dev-environment: &dev-environment
 
 services:
   fitness-profile-service:
-    ports: ["127.0.0.1:5001:8080"]      # bound to loopback: not reachable from the LAN
-    environment: *dev-environment
+    ports: ["127.0.0.1:5001:8080"]
+    environment:
+      <<: *dev-environment
+      Jwt__Issuer: "IdentityService"
+      Jwt__Audience: "${IDENTITY_JWT_AUDIENCE:?Set IDENTITY_JWT_AUDIENCE in .env}"
+      RsaKeys__PublicKeyPath: "/var/lib/identity/keys/public.pem"
+    volumes:
+      - identity-rsa-keys:/var/lib/identity/keys:ro
 
   identity-service:
     image: fitness-identity:development
