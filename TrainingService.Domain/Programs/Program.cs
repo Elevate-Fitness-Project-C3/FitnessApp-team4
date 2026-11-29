@@ -28,34 +28,40 @@ public class Program :BaseEntity
         Description = description;
         ProgramStatus status = ProgramStatus.Draft;
     }
-    public void AddWorkoutSlot(
+    public ProgramWorkout AddWorkoutSlot(
         Guid workoutId,
         int weekNumber,
         int dayNumber)
     {
         if (weekNumber < 1 || weekNumber > DurationWeeks)
-            throw new Exception(
+            throw new InvalidOperationException(
                 "Week number must be between 1 and DurationWeeks.");
 
         if (dayNumber < 1 || dayNumber > DaysPerWeek)
-            throw new Exception(
+            throw new InvalidOperationException(
                 "Day number must be between 1 and DaysPerWeek.");
-
 
         var slotExists = WorkoutSlots.Any(x =>
             x.WeekNumber == weekNumber &&
             x.DayNumber == dayNumber);
 
         if (slotExists)
-            throw new Exception(
+            throw new InvalidOperationException(
                 "A workout is already assigned to this slot.");
-        
-        WorkoutSlots.Add(
-            new ProgramWorkout(
-                Id,
-                workoutId,
-                dayNumber,
-                weekNumber));
+
+        var programWorkout = new ProgramWorkout(
+            Id,
+            workoutId,
+            dayNumber,
+            weekNumber)
+        {
+            Id = Guid.NewGuid(),
+            CreatedAt = DateTime.UtcNow
+        };
+
+        WorkoutSlots.Add(programWorkout);
+
+        return programWorkout;
     }
 
     public void Publish()
