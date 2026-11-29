@@ -64,7 +64,7 @@ services:
     entrypoint: ["/bin/sh", "-ec"]
     command:
       - |
-        for i in $(seq 1 120); do
+        for i in $$(seq 1 120); do
           if [ -s /identity-keys/public.pem ]; then
             cp /identity-keys/public.pem /public-keys/public.pem.tmp
             chmod 644 /public-keys/public.pem.tmp
