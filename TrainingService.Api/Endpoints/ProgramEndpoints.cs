@@ -2,6 +2,8 @@ using MediatR;
 using TrainingService.Api.Common;
 using TrainingService.Api.Common.Mapping;
 using TrainingService.Application.Common.Models;
+using TrainingService.Application.Programs.Orchestrators.AddWorkoutToProgram;
+using TrainingService.Application.Programs.Commands.AddWorkoutToProgram;
 using TrainingService.Application.Programs.Commands.ArchiveProgram;
 using TrainingService.Application.Programs.Commands.PublishProgram;
 using TrainingService.Application.Programs.Dtos;
@@ -41,6 +43,27 @@ public static class ProgramEndpoints
         .WithName("GetProgramById")
         .Produces<ApiResponse<ProgramDetailsDto>>(StatusCodes.Status200OK)
         .Produces<ApiResponse<ProgramDetailsDto>>(StatusCodes.Status404NotFound);
+
+        group.MapPost("/{programId:guid}/workouts", async (
+            Guid programId,
+            AddWorkoutToProgramRequest request,
+            ISender sender,
+            CancellationToken cancellationToken) =>
+        {
+            var orchestrator = new AddWorkoutToProgramOrchestrator(
+                programId,
+                request.WorkoutId,
+                request.WeekNumber,
+                request.DayNumber);
+
+            var result = await sender.Send(orchestrator, cancellationToken);
+            return result.ToApiResponse();
+        })
+        .WithName("AddWorkoutToProgram")
+        .Produces<ApiResponse<Guid>>(StatusCodes.Status201Created)
+        .Produces<ApiResponse<Guid>>(StatusCodes.Status400BadRequest)
+        .Produces<ApiResponse<Guid>>(StatusCodes.Status404NotFound)
+        .Produces<ApiResponse<Guid>>(StatusCodes.Status409Conflict);
 
         group.MapPatch("/{id:guid}/publish", async (
             Guid id,

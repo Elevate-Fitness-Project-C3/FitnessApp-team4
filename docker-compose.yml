@@ -8,9 +8,16 @@ services:
     environment:
       ASPNETCORE_HTTP_PORTS: "8080"
       ConnectionStrings__DefaultConnection: "${PROFILE_CONNECTION_STRING:-}"
+      Jwt__Issuer: IdentityService
+      Jwt__Audience: "${IDENTITY_JWT_AUDIENCE:?Set IDENTITY_JWT_AUDIENCE in .env}"
+      RsaKeys__PublicKeyPath: /run/identity-public/public.pem
+    volumes:
+      - identity-public-key:/run/identity-public:ro
     depends_on:
       sql-server:
         condition: service_healthy
+      identity-public-key:
+        condition: service_completed_successfully
     networks: [fitness-network]
 
   identity-service:
@@ -33,12 +40,47 @@ services:
       EmailBranding__TeamName: "${IDENTITY_TEAM_NAME:-Support Team}"
       EmailBranding__ConfirmEmailSubject: "${IDENTITY_CONFIRM_EMAIL_SUBJECT:-Confirm email}"
       EmailBranding__ResetPasswordSubject: "${IDENTITY_RESET_PASSWORD_SUBJECT:-Reset password}"
+      AuditReporting__ServiceKey: "${IDENTITY_AUDIT_REPORTING_SERVICE_KEY:-${AUDIT_REPORTING_SERVICE_KEY:-}}"
+      Messaging__Enabled: "${IDENTITY_AUDIT_MESSAGING_ENABLED:-false}"
+      Messaging__ApplicationId: "${IDENTITY_AUDIT_APPLICATION_ID:-fitness}"
+      Messaging__Host: "${IDENTITY_AUDIT_BROKER_HOST:-rabbitmq}"
+      Messaging__VirtualHost: "${IDENTITY_AUDIT_BROKER_VHOST:-audit}"
+      Messaging__UserName: "${IDENTITY_AUDIT_BROKER_USER:-}"
+      Messaging__Password: "${IDENTITY_AUDIT_BROKER_PASSWORD:-}"
+      Messaging__UseTls: "${IDENTITY_AUDIT_BROKER_USE_TLS:-true}"
+      Messaging__Port: "${IDENTITY_AUDIT_BROKER_PORT:-5671}"
     volumes:
       - identity-rsa-keys:/var/lib/identity/keys
     depends_on:
       sql-server:
         condition: service_healthy
     networks: [fitness-network]
+
+  # Publish only the public PEM to the consuming API.
+  identity-public-key:
+    image: alpine:3.22
+    network_mode: none
+    read_only: true
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        for i in $$(seq 1 120); do
+          if [ -s /identity-keys/public.pem ]; then
+            cp /identity-keys/public.pem /public-keys/public.pem.tmp
+            chmod 644 /public-keys/public.pem.tmp
+            mv /public-keys/public.pem.tmp /public-keys/public.pem
+            exit 0
+          fi
+          sleep 1
+        done
+        echo "Identity public key not available; check key provisioning." >&2
+        exit 1
+    volumes:
+      - identity-rsa-keys:/identity-keys:ro
+      - identity-public-key:/public-keys
+    depends_on:
+      identity-service:
+        condition: service_started
 
   nutrition-service:
     build:
@@ -113,7 +155,60 @@ services:
       start_period: 20s
     networks: [fitness-network]
 
+  rabbitmq:
+    profiles: [audit]
+    image: rabbitmq:4.4.1-management
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: "${AUDIT_BROKER_ADMIN_USER:-}"
+      RABBITMQ_DEFAULT_PASS: "${AUDIT_BROKER_ADMIN_PASSWORD:-}"
+      RABBITMQ_DEFAULT_VHOST: audit
+    volumes:
+      - audit-broker-data:/var/lib/rabbitmq
+      - ${AUDIT_SERVICE_DIRECTORY:-./AuditService}/Operations/RabbitMq/rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro
+    # Administrative API is local only. Do not forward this port through a production ingress.
+    ports:
+      - "127.0.0.1:15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    networks: [fitness-network]
+  audit-service:
+    profiles: [audit]
+    build:
+      context: "${AUDIT_SERVICE_DIRECTORY:-./AuditService}"
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_HTTP_PORTS: "8080"
+      ASPNETCORE_ENVIRONMENT: "${AUDIT_ENVIRONMENT:-Production}"
+      Reporting__IdentityBaseUrl: "${AUDIT_IDENTITY_BASE_URL:-}"
+      Reporting__ServiceKey: "${AUDIT_REPORTING_SERVICE_KEY:-}"
+      Reporting__CursorKey: "${AUDIT_REPORTING_CURSOR_KEY:-}"
+      Database__Password: "${AUDIT_SQL_PASSWORD:-}"
+      AllowedHosts: "${AUDIT_ALLOWED_HOSTS:-localhost;127.0.0.1;audit-service}"
+      Messaging__Enabled: "${AUDIT_MESSAGING_ENABLED:-false}"
+      Messaging__Host: "${AUDIT_BROKER_HOST:-rabbitmq}"
+      Messaging__VirtualHost: audit
+      Messaging__UserName: "${AUDIT_BROKER_USER:-}"
+      Messaging__Password: "${AUDIT_BROKER_PASSWORD:-}"
+      Messaging__UseTls: "${AUDIT_BROKER_USE_TLS:-true}"
+      Messaging__Port: "${AUDIT_BROKER_PORT:-5671}"
+      Messaging__Sources__0__SourceService: identity-service
+      Messaging__Sources__0__ApplicationId: "${IDENTITY_AUDIT_APPLICATION_ID:-fitness}"
+      Messaging__Sources__0__AllowApplicationEvents: "true"
+    depends_on:
+      sql-server:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks: [fitness-network]
+
 volumes:
+  audit-broker-data:
+  identity-public-key:
   fitness-sql-data:
     name: fitness-sql-data-v2
   identity-rsa-keys:
