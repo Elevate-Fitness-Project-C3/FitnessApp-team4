@@ -18,6 +18,11 @@ namespace FitnessProfileService.Infrastructure.Repositories
             _context = context;
         }
 
+        public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+        {
+            return _context.SaveChangesAsync(cancellationToken);
+        }
+
         public async Task ExecuteAsync(Func<Task> action, CancellationToken cancellationToken = default)
         {
 

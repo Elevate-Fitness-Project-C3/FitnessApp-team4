@@ -3,7 +3,7 @@ using MediatR;
 
 namespace FitnessProfileService.Features.Onboarding.CompleteFitnessOnboarding;
 
-public record CompleteFitnessOnboardingCommand(
+public sealed record CompleteFitnessOnboardingCommand(
     DateOnly DateOfBirth,
     Gender Gender,
     decimal HeightCm,

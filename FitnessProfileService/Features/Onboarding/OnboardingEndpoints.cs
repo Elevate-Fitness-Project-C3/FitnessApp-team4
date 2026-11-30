@@ -32,7 +32,11 @@ namespace FitnessProfileService.Features.Onboarding
 
                 return Results.NoContent();
             })
-                .Produces(StatusCodes.Status204NoContent);
+                .Produces(StatusCodes.Status204NoContent)
+                .ProducesValidationProblem(StatusCodes.Status400BadRequest)
+                .ProducesProblem(StatusCodes.Status404NotFound)
+                .ProducesProblem(StatusCodes.Status409Conflict)
+                .Produces(StatusCodes.Status401Unauthorized);
 
 
 
@@ -47,7 +51,8 @@ namespace FitnessProfileService.Features.Onboarding
                 return Results.Ok(result);
 
             })
-                .Produces<OnboardingStatusDto>(StatusCodes.Status200OK);
+                .Produces<OnboardingStatusDto>(StatusCodes.Status200OK)
+                .Produces(StatusCodes.Status401Unauthorized);
 
             return group;
         }
