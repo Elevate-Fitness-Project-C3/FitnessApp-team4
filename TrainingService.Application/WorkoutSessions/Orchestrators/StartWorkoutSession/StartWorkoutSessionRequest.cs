@@ -1,0 +1,3 @@
+namespace TrainingService.Application.WorkoutSessions.Orchestrators.StartWorkoutSession;
+
+public record StartWorkoutSessionRequest(Guid ProgramWorkoutId);
