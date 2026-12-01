@@ -24,12 +24,13 @@ namespace FitnessProfileService.Features.Onboarding.GetOnboardingStatus
             var userId = _currentUserService.UserId;
 
             var onboardingStatus = await _fitnessProfileRepository.GetQueryable()
+                .AsNoTracking()
                 .Where(fp => fp.UserId == userId)
-                .Select(fp => (bool?)fp.IsOnboardingComplete)
+                .Select(fp => new OnboardingStatusDto(fp.IsOnboardingComplete))
                 .FirstOrDefaultAsync(cancellationToken);
+            
 
-
-            return new OnboardingStatusDto(onboardingStatus ?? false);
+            return onboardingStatus ?? new OnboardingStatusDto(false);
         }
     }
 }
