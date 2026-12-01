@@ -209,6 +209,107 @@ namespace TrainingService.Infrastructure.Migrations
                     b.ToTable("UserTrainingPrograms", (string)null);
                 });
 
+            modelBuilder.Entity("TrainingService.Domain.WorkoutSessions.WorkoutExercisePerformance", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int?>("CompletedSets")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("DurationSeconds")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsDeleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<int?>("Reps")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal?>("WeightKg")
+                        .HasPrecision(8, 2)
+                        .HasColumnType("decimal(8,2)");
+
+                    b.Property<Guid>("WorkoutExerciseId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("WorkoutSessionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("WorkoutExerciseId");
+
+                    b.HasIndex("WorkoutSessionId", "WorkoutExerciseId")
+                        .IsUnique()
+                        .HasFilter("[IsDeleted] = 0");
+
+                    b.ToTable("WorkoutExercisePerformances", (string)null);
+                });
+
+            modelBuilder.Entity("TrainingService.Domain.WorkoutSessions.WorkoutSession", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("FinishedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsDeleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<Guid>("ProgramWorkoutId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("StartedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("UserTrainingProgramId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProgramWorkoutId");
+
+                    b.HasIndex("UserTrainingProgramId")
+                        .IsUnique()
+                        .HasFilter("[Status] = 0 AND [IsDeleted] = 0");
+
+                    b.HasIndex("UserTrainingProgramId", "ProgramWorkoutId");
+
+                    b.ToTable("WorkoutSessions", (string)null);
+                });
+
             modelBuilder.Entity("TrainingService.Domain.Workouts.Workout", b =>
                 {
                     b.Property<Guid>("Id")
@@ -321,6 +422,44 @@ namespace TrainingService.Infrastructure.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("TrainingService.Domain.WorkoutSessions.WorkoutExercisePerformance", b =>
+                {
+                    b.HasOne("TrainingService.Domain.Workouts.WorkoutExercise", "WorkoutExercise")
+                        .WithMany()
+                        .HasForeignKey("WorkoutExerciseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("TrainingService.Domain.WorkoutSessions.WorkoutSession", "WorkoutSession")
+                        .WithMany("ExercisePerformances")
+                        .HasForeignKey("WorkoutSessionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("WorkoutExercise");
+
+                    b.Navigation("WorkoutSession");
+                });
+
+            modelBuilder.Entity("TrainingService.Domain.WorkoutSessions.WorkoutSession", b =>
+                {
+                    b.HasOne("TrainingService.Domain.Programs.ProgramWorkout", "ProgramWorkout")
+                        .WithMany()
+                        .HasForeignKey("ProgramWorkoutId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("TrainingService.Domain.UserTrainingPrograms.UserTrainingProgram", "UserTrainingProgram")
+                        .WithMany()
+                        .HasForeignKey("UserTrainingProgramId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("ProgramWorkout");
+
+                    b.Navigation("UserTrainingProgram");
+                });
+
             modelBuilder.Entity("TrainingService.Domain.Workouts.WorkoutExercise", b =>
                 {
                     b.HasOne("TrainingService.Domain.Exercises.Exercise", "Exercise")
@@ -343,6 +482,11 @@ namespace TrainingService.Infrastructure.Migrations
             modelBuilder.Entity("TrainingService.Domain.Programs.Program", b =>
                 {
                     b.Navigation("WorkoutSlots");
+                });
+
+            modelBuilder.Entity("TrainingService.Domain.WorkoutSessions.WorkoutSession", b =>
+                {
+                    b.Navigation("ExercisePerformances");
                 });
 
             modelBuilder.Entity("TrainingService.Domain.Workouts.Workout", b =>

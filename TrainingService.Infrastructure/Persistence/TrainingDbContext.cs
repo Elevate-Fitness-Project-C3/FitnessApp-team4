@@ -3,6 +3,7 @@ using TrainingService.Domain.Exercises;
 using TrainingService.Domain.Workouts;
 using TrainingService.Domain.Programs;
 using TrainingService.Domain.UserTrainingPrograms;
+using TrainingService.Domain.WorkoutSessions;
 
 namespace TrainingService.Infrastructure.Persistence;
 
@@ -21,6 +22,8 @@ public class TrainingDbContext : DbContext
     public DbSet<Program>  Programs { get; set; }
     public DbSet<ProgramWorkout>  ProgramWorkouts { get; set; }
     public DbSet<UserTrainingProgram> UserTrainingPrograms { get; set; }
+    public DbSet<WorkoutSession> WorkoutSessions { get; set; }
+    public DbSet<WorkoutExercisePerformance> WorkoutExercisePerformances { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
