@@ -62,6 +62,7 @@ public class WorkoutSessionConfiguration
 
         builder.HasIndex(ws => ws.UserTrainingProgramId)
             .IsUnique()
-            .HasFilter("[Status] = 0 AND [IsDeleted] = 0");
+            .HasFilter("[Status] = 0 AND [IsDeleted] = 0")
+            .HasDatabaseName("UX_WorkoutSessions_Active_UserTrainingProgram");
     }
 }

@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using TrainingService.Application.Common.Interfaces;
 
@@ -121,5 +122,10 @@ namespace TrainingService.Infrastructure.Persistence;
              await _transaction.DisposeAsync();
              _transaction = null;
          }
+     }
+     
+     public void Detach(object entity)
+     {
+         context.Entry(entity).State = EntityState.Detached;
      }
  }

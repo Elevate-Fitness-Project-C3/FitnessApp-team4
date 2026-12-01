@@ -16,4 +16,6 @@ public interface IUnitOfWork
     Task RollbackToSavePointAsync(
         string name,
         CancellationToken cancellationToken = default);
+    
+    void Detach(object entity);
  }       
