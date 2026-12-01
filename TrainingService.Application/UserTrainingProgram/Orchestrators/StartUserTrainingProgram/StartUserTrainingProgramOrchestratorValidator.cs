@@ -1,6 +1,6 @@
 using FluentValidation;
 
-namespace TrainingService.Application.UserTrainingProgram.Orchestrator.StartUserTrainingProgram;
+namespace TrainingService.Application.UserTrainingProgram.Orchestrators.StartUserTrainingProgram;
 
 public class StartUserTrainingProgramOrchestratorValidator
     : AbstractValidator<StartUserTrainingProgramOrchestrator>
