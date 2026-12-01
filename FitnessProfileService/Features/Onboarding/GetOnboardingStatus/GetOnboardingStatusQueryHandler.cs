@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FitnessProfileService.Features.Onboarding.GetOnboardingStatus
 {
-    public class GetOnboardingStatusQueryHandler : IRequestHandler<GetOnboardingStatusQuery, OnboardingStatusDto>
+    public sealed class GetOnboardingStatusQueryHandler : IRequestHandler<GetOnboardingStatusQuery, OnboardingStatusDto>
     {
         private readonly IGenericRepository<FitnessProfile> _fitnessProfileRepository;
 
@@ -23,15 +23,13 @@ namespace FitnessProfileService.Features.Onboarding.GetOnboardingStatus
         {
             var userId = _currentUserService.UserId;
 
-            var fitnessProfile = await _fitnessProfileRepository.GetQueryable()
-                .FirstOrDefaultAsync(fp => fp.UserId == userId, cancellationToken);
+            var onboardingStatus = await _fitnessProfileRepository.GetQueryable()
+                .Where(fp => fp.UserId == userId)
+                .Select(fp => (bool?)fp.IsOnboardingComplete)
+                .FirstOrDefaultAsync(cancellationToken);
 
-            if(fitnessProfile is null)
-            {
-                return new OnboardingStatusDto(false);
-            }
 
-            return new OnboardingStatusDto(fitnessProfile.IsOnboardingComplete);
+            return new OnboardingStatusDto(onboardingStatus ?? false);
         }
     }
 }
