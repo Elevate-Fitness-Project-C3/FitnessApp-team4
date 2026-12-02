@@ -31,6 +31,9 @@ public class WorkoutExercisePerformanceConfiguration
 
         builder.Property(wep => wep.WeightKg)
             .HasPrecision(8, 2);
+        
+        builder.Property(wep => wep.DistanceMeters)
+            .HasPrecision(10, 2);
 
         builder.Property(wep => wep.CreatedAt)
             .IsRequired()

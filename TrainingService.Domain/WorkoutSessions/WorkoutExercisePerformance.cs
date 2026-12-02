@@ -23,4 +23,6 @@ public class WorkoutExercisePerformance : BaseEntity
     public int? DurationSeconds { get; set; }
 
     public decimal? WeightKg { get; set; }
+    
+    public decimal? DistanceMeters { get; set; }
 }
