@@ -1,5 +1,6 @@
 using Ardalis.Result;
 using MediatR;
+using Microsoft.EntityFrameworkCore;
 using TrainingService.Application.Common.Interfaces;
 using TrainingService.Domain.WorkoutSessions;
 using TrainingService.Domain.WorkoutSessions.Enums;
@@ -9,15 +10,21 @@ namespace TrainingService.Application.WorkoutSessions.Commands.CreateWorkoutSess
 public class CreateWorkoutSessionCommandHandler
     : IRequestHandler<CreateWorkoutSessionCommand, Result<Guid>>
 {
+    private const string ActiveSessionIndex =
+        "UX_WorkoutSessions_Active_UserTrainingProgram";
+
     private readonly IGenericRepository<WorkoutSession> _repository;
     private readonly IUnitOfWork _unitOfWork;
+    private readonly IUniqueConstraintViolationDetector _violationDetector;
 
     public CreateWorkoutSessionCommandHandler(
         IGenericRepository<WorkoutSession> repository,
-        IUnitOfWork unitOfWork)
+        IUnitOfWork unitOfWork,
+        IUniqueConstraintViolationDetector violationDetector)
     {
         _repository = repository;
         _unitOfWork = unitOfWork;
+        _violationDetector = violationDetector;
     }
 
     public async Task<Result<Guid>> Handle(
@@ -37,8 +44,33 @@ public class CreateWorkoutSessionCommandHandler
         };
 
         await _repository.AddAsync(session);
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-        return Result<Guid>.Created(session.Id);
+        try
+        {
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+            return Result<Guid>.Created(session.Id);
+        }
+        catch (DbUpdateException ex)
+            when (_violationDetector.IsViolation(ex, ActiveSessionIndex))
+        {
+            _unitOfWork.Detach(session);
+
+            var existingSession = await _repository.Get(x =>
+                    x.UserTrainingProgramId == request.UserTrainingProgramId &&
+                    x.Status == WorkoutSessionStatus.InProgress &&
+                    !x.IsDeleted)
+                .AsNoTracking()
+                .FirstOrDefaultAsync(cancellationToken);
+
+            if (existingSession is null)
+                throw;
+
+            if (existingSession.ProgramWorkoutId == request.ProgramWorkoutId)
+                return Result<Guid>.Success(existingSession.Id);
+
+            return Result<Guid>.Conflict(
+                "Another workout session is already in progress.");
+        }
     }
 }

@@ -1,5 +1,6 @@
 using Ardalis.Result;
 using MediatR;
+using Microsoft.EntityFrameworkCore;
 using TrainingService.Application.Common.Interfaces;
 using TrainingService.Application.WorkoutSessions.Dtos;
 using TrainingService.Domain.WorkoutSessions.Enums;
@@ -21,24 +22,24 @@ public class GetInProgressWorkoutSessionQueryHandler
         GetInProgressWorkoutSessionQuery request,
         CancellationToken cancellationToken)
     {
-        var session = _repository.Get(x =>
+        var session = await _repository.Get(x =>
                 x.UserTrainingProgramId == request.UserTrainingProgramId &&
                 x.Status == WorkoutSessionStatus.InProgress &&
                 !x.IsDeleted)
-            .FirstOrDefault();
+            .AsNoTracking()
+            .Select(x => new WorkoutSessionDto(
+                x.Id,
+                x.UserTrainingProgramId,
+                x.ProgramWorkoutId,
+                x.StartedAt,
+                x.FinishedAt,
+                x.Status
+            ))
+            .FirstOrDefaultAsync(cancellationToken);
 
         if (session is null)
             return Result<WorkoutSessionDto?>.NotFound();
 
-        var response = new WorkoutSessionDto(
-            session.Id,
-            session.UserTrainingProgramId,
-            session.ProgramWorkoutId,
-            session.StartedAt,
-            session.FinishedAt,
-            session.Status
-        );
-
-        return Result<WorkoutSessionDto?>.Success(response);
+        return Result<WorkoutSessionDto?>.Success(session);
     }
 }

@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using TrainingService.Application.Common.Interfaces;
+using TrainingService.Infrastructure.Common.DetectorsDetectors;
 using TrainingService.Infrastructure.Persistence;
 
 namespace TrainingService.Infrastructure;
@@ -18,6 +19,7 @@ public static class DependencyInjection
 
         services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
         services.AddScoped<IUnitOfWork, UnitOfWork>();
+        services.AddScoped<IUniqueConstraintViolationDetector, SqlServerUniqueConstraintViolationDetector>();
 
         return services;
     }

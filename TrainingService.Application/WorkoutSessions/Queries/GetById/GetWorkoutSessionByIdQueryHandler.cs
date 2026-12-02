@@ -1,4 +1,5 @@
 using MediatR;
+using Microsoft.EntityFrameworkCore;
 using TrainingService.Application.Common.Interfaces;
 using TrainingService.Application.WorkoutSessions.Dtos;
 
@@ -8,34 +9,33 @@ public class GetWorkoutSessionByIdQueryHandler
     : IRequestHandler<GetWorkoutSessionByIdQuery, WorkoutSessionDto?>
 {
     private readonly IGenericRepository<Domain.WorkoutSessions.WorkoutSession> _repository;
+    private readonly ICurrentUser _currentUser;
 
     public GetWorkoutSessionByIdQueryHandler(
-        IGenericRepository<Domain.WorkoutSessions.WorkoutSession> repository)
+        IGenericRepository<Domain.WorkoutSessions.WorkoutSession> repository,
+        ICurrentUser currentUser)
     {
         _repository = repository;
+        _currentUser = currentUser;
     }
 
-    public Task<WorkoutSessionDto?> Handle(
+    public async Task<WorkoutSessionDto?> Handle(
         GetWorkoutSessionByIdQuery request,
         CancellationToken cancellationToken)
     {
-        var session = _repository.Get(x =>
+        return await _repository.Get(x =>
                 x.Id == request.Id &&
-                !x.IsDeleted)
-            .FirstOrDefault();
-
-        if (session is null)
-            return Task.FromResult<WorkoutSessionDto?>(null);
-
-        var response = new WorkoutSessionDto(
-            session.Id,
-            session.UserTrainingProgramId,
-            session.ProgramWorkoutId,
-            session.StartedAt,
-            session.FinishedAt,
-            session.Status
-        );
-
-        return Task.FromResult<WorkoutSessionDto?>(response);
+                !x.IsDeleted &&
+                x.UserTrainingProgram.UserId == _currentUser.UserId)
+            .AsNoTracking()
+            .Select(x => new WorkoutSessionDto(
+                x.Id,
+                x.UserTrainingProgramId,
+                x.ProgramWorkoutId,
+                x.StartedAt,
+                x.FinishedAt,
+                x.Status
+            ))
+            .FirstOrDefaultAsync(cancellationToken);
     }
 }

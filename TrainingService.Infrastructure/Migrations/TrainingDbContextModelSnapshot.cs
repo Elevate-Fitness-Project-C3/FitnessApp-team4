@@ -303,6 +303,7 @@ namespace TrainingService.Infrastructure.Migrations
 
                     b.HasIndex("UserTrainingProgramId")
                         .IsUnique()
+                        .HasDatabaseName("UX_WorkoutSessions_Active_UserTrainingProgram")
                         .HasFilter("[Status] = 0 AND [IsDeleted] = 0");
 
                     b.HasIndex("UserTrainingProgramId", "ProgramWorkoutId");
