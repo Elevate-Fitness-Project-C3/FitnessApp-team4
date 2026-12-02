@@ -3,7 +3,7 @@ using MediatR;
 using TrainingService.Application.UserTrainingProgram.Queries.GetProgramById;
 using TrainingService.Application.UserTrainingProgram.Queries.GetActiveUserTrainingProgram;
 using TrainingService.Application.UserTrainingProgram.Commands.CreateUserTrainingProgram;
-using TrainingService.Application.UserTrainingProgram.Orchestrator.StartUserTrainingProgram;
+using TrainingService.Application.UserTrainingProgram.Orchestrators.StartUserTrainingProgram;
 using TrainingService.Domain.Programs.Enums;
 
 namespace TrainingService.Application.UserTrainingProgram.Orchestrators.StartUserTrainingProgram;

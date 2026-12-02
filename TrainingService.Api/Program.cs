@@ -115,5 +115,6 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
 app.MapProgramEndpoints();
+app.MapUserTrainingProgramEndpoints();
 
 app.Run();

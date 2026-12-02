@@ -1,0 +1,3 @@
+namespace TrainingService.Application.UserTrainingProgram.Orchestrators.StartUserTrainingProgram;
+
+public record StartUserTrainingProgramRequest(Guid ProgramId);

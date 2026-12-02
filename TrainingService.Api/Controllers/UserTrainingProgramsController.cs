@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using TrainingService.Api.Common.Mapping;
 using TrainingService.Application.UserTrainingProgram.Commands.StopUserTrainingProgram;
-using TrainingService.Application.UserTrainingProgram.Orchestrator.StartUserTrainingProgram;
+using TrainingService.Application.UserTrainingProgram.Orchestrators.StartUserTrainingProgram;
 using TrainingService.Application.UserTrainingProgram.Queries.GetActiveUserTrainingProgram;
 using TrainingService.Application.UserTrainingProgram.Queries.GetUserTrainingProgramById;
 using TrainingService.Application.UserTrainingProgram.Queries.GetUserTrainingProgramHistory;
