@@ -46,8 +46,9 @@ public sealed class GetRecommendationInputsQueryHandler : IRequestHandler<GetRec
 
         }
 
-        var preferencesComplete = profile.TrainingExperienceLevel.HasValue &&
-            profile.AvailableDaysPerWeek.HasValue;
+        var preferencesComplete = profile.TrainingExperienceLevel is { } level &&
+            Enum.IsDefined(level) &&
+            profile.AvailableDaysPerWeek is >= 1 and <= 7;
 
 
         var status = preferencesComplete ? RecommendationProfileStatus.Ready :
