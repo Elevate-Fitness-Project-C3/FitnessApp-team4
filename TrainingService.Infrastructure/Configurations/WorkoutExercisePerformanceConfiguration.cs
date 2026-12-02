@@ -58,6 +58,11 @@ public class WorkoutExercisePerformanceConfiguration
             .WithMany()
             .HasForeignKey(wep => wep.WorkoutExerciseId)
             .OnDelete(DeleteBehavior.Restrict);
+        
+        builder.HasOne(wep => wep.WorkoutExercise)
+            .WithMany(we => we.Performances)
+            .HasForeignKey(wep => wep.WorkoutExerciseId)
+            .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasIndex(wep => new
             {

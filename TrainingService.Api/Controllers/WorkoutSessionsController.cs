@@ -4,9 +4,11 @@ using Microsoft.AspNetCore.Mvc;
 using TrainingService.Api.Common.Mapping;
 using TrainingService.Application.WorkoutSessions.Commands.CreateWorkoutExercisePerformance;
 using TrainingService.Application.WorkoutSessions.Orchestrators.CreateWorkoutExercisePerformance;
+using TrainingService.Application.WorkoutSessions.Orchestrators.GetWorkoutExercisesForSession;
 using TrainingService.Application.WorkoutSessions.Orchestrators.StartWorkoutSession;
 using TrainingService.Application.WorkoutSessions.Queries.GetAllWorkoutSessions;
 using TrainingService.Application.WorkoutSessions.Queries.GetById;
+using TrainingService.Application.WorkoutSessions.Queries.GetWorkoutExercisesForSession;
 
 namespace TrainingService.Api.Controllers;
 
@@ -78,5 +80,20 @@ public class WorkoutSessionsController : ControllerBase
             cancellationToken);
 
         return Ok(sessions);
+    }
+    
+    [HttpGet("{sessionId:guid}/exercises")]
+    public async Task<IActionResult> GetExercises(
+        Guid sessionId,
+        CancellationToken cancellationToken)
+    {
+        var exercises = await _mediator.Send(
+            new GetWorkoutExercisesForSessionOrchestrator(sessionId),
+            cancellationToken);
+
+        if (exercises is null)
+            return NotFound();
+
+        return Ok(exercises);
     }
 }
