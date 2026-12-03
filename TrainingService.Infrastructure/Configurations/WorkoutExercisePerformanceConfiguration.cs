@@ -31,6 +31,9 @@ public class WorkoutExercisePerformanceConfiguration
 
         builder.Property(wep => wep.WeightKg)
             .HasPrecision(8, 2);
+        
+        builder.Property(wep => wep.DistanceMeters)
+            .HasPrecision(10, 2);
 
         builder.Property(wep => wep.CreatedAt)
             .IsRequired()
@@ -53,6 +56,11 @@ public class WorkoutExercisePerformanceConfiguration
 
         builder.HasOne(wep => wep.WorkoutExercise)
             .WithMany()
+            .HasForeignKey(wep => wep.WorkoutExerciseId)
+            .OnDelete(DeleteBehavior.Restrict);
+        
+        builder.HasOne(wep => wep.WorkoutExercise)
+            .WithMany(we => we.Performances)
             .HasForeignKey(wep => wep.WorkoutExerciseId)
             .OnDelete(DeleteBehavior.Restrict);
 

@@ -2,8 +2,13 @@ using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using TrainingService.Api.Common.Mapping;
+using TrainingService.Application.WorkoutSessions.Commands.CreateWorkoutExercisePerformance;
+using TrainingService.Application.WorkoutSessions.Orchestrators.CreateWorkoutExercisePerformance;
+using TrainingService.Application.WorkoutSessions.Orchestrators.GetWorkoutExercisesForSession;
 using TrainingService.Application.WorkoutSessions.Orchestrators.StartWorkoutSession;
+using TrainingService.Application.WorkoutSessions.Queries.GetAllWorkoutSessions;
 using TrainingService.Application.WorkoutSessions.Queries.GetById;
+using TrainingService.Application.WorkoutSessions.Queries.GetWorkoutExercisesForSession;
 
 namespace TrainingService.Api.Controllers;
 
@@ -44,5 +49,51 @@ public class WorkoutSessionsController : ControllerBase
             return NotFound();
 
         return Ok(session);
+    }
+    
+    [HttpPost("{sessionId:guid}/performances")]
+    public async Task<IResult> CreatePerformance(
+        Guid sessionId,
+        [FromBody] CreateWorkoutExercisePerformanceRequest request,
+        CancellationToken cancellationToken)
+    {
+        var result = await _mediator.Send(
+            new CreateWorkoutExercisePerformanceOrchestrator(
+                sessionId,
+                request.WorkoutExerciseId,
+                request.Status,
+                request.CompletedSets,
+                request.Reps,
+                request.DurationSeconds,
+                request.WeightKg,
+                request.DistanceMeters),
+            cancellationToken);
+
+        return result.ToApiResponse();
+    }
+    
+    [HttpGet]
+    public async Task<IActionResult> GetAll(CancellationToken cancellationToken)
+    {
+        var sessions = await _mediator.Send(
+            new GetAllWorkoutSessionsQuery(),
+            cancellationToken);
+
+        return Ok(sessions);
+    }
+    
+    [HttpGet("{sessionId:guid}/exercises")]
+    public async Task<IActionResult> GetExercises(
+        Guid sessionId,
+        CancellationToken cancellationToken)
+    {
+        var exercises = await _mediator.Send(
+            new GetWorkoutExercisesForSessionOrchestrator(sessionId),
+            cancellationToken);
+
+        if (exercises is null)
+            return NotFound();
+
+        return Ok(exercises);
     }
 }

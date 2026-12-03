@@ -1,5 +1,6 @@
 ﻿using TrainingService.Domain.Common;
 using TrainingService.Domain.Exercises;
+using TrainingService.Domain.WorkoutSessions;
 
 namespace TrainingService.Domain.Workouts;
 
@@ -20,4 +21,7 @@ public class WorkoutExercise : BaseEntity
     public int? Reps { get; set; }
 
     public int? Duration { get; set; }
+    
+    public ICollection<WorkoutExercisePerformance> Performances { get; set; }
+        = new List<WorkoutExercisePerformance>();
 }
