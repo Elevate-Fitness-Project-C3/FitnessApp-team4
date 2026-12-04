@@ -2,6 +2,8 @@ using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using TrainingService.Api.Common.Mapping;
+using TrainingService.Application.WorkoutSessions.Commands.CancelWorkoutSession;
+using TrainingService.Application.WorkoutSessions.Commands.CompleteWorkoutSession;
 using TrainingService.Application.WorkoutSessions.Commands.CreateWorkoutExercisePerformance;
 using TrainingService.Application.WorkoutSessions.Orchestrators.CreateWorkoutExercisePerformance;
 using TrainingService.Application.WorkoutSessions.Orchestrators.GetWorkoutExercisesForSession;
@@ -80,6 +82,33 @@ public class WorkoutSessionsController : ControllerBase
             cancellationToken);
 
         return Ok(sessions);
+    }
+    
+    [HttpPost("{sessionId:guid}/complete")]
+    public async Task<IResult> Complete(
+        Guid sessionId,
+        [FromBody] CompleteWorkoutSessionRequest request,
+        CancellationToken cancellationToken)
+    {
+        var result = await _mediator.Send(
+            new CompleteWorkoutSessionCommand(
+                sessionId,
+                request.ConfirmFinish),
+            cancellationToken);
+
+        return result.ToApiResponse();
+    }
+    
+    [HttpPost("{sessionId:guid}/cancel")]
+    public async Task<IResult> Cancel(
+        Guid sessionId,
+        CancellationToken cancellationToken)
+    {
+        var result = await _mediator.Send(
+            new CancelWorkoutSessionCommand(sessionId),
+            cancellationToken);
+
+        return result.ToApiResponse();
     }
     
     [HttpGet("{sessionId:guid}/exercises")]

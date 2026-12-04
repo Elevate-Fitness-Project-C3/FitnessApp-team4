@@ -1,0 +1,4 @@
+namespace TrainingService.Application.WorkoutSessions.Commands.CompleteWorkoutSession;
+
+
+public record CompleteWorkoutSessionRequest(bool ConfirmFinish);
