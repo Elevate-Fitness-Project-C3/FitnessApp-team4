@@ -67,9 +67,14 @@ public class WorkoutsController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<IResult> GetAll()
+    public async Task<IResult> GetAll(
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 10)
     {
-        var result = await _mediator.Send(new GetAllWorkoutsQuery());
+        var query = new GetAllWorkoutsQuery(page, pageSize);
+
+        var result = await _mediator.Send(query);
+
         return result.ToApiResponse();
     }
 

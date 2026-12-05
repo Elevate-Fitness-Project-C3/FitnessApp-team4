@@ -4,5 +4,7 @@ using TrainingService.Application.Workouts.Dtos;
 
 namespace TrainingService.Application.Workouts.Queries.GetAll;
 
-public record GetAllWorkoutsQuery
-    : IRequest<Result<IReadOnlyList<WorkoutDto>>>;
+public record GetAllWorkoutsQuery(
+    int Page = 1,
+    int PageSize = 10
+) : IRequest<Result<IReadOnlyList<WorkoutDto>>>;
