@@ -22,6 +22,55 @@ namespace NutritionService.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("NutritionService.Entities.Meal", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Calories")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
+
+                    b.Property<string>("MealType")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<decimal>("ProteinGrams")
+                        .HasPrecision(8, 2)
+                        .HasColumnType("decimal(8,2)");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .HasDatabaseName("IX_Meals_Name");
+
+                    b.HasIndex("IsActive", "MealType")
+                        .HasDatabaseName("IX_Meals_IsActive_MealType");
+
+                    b.ToTable("Meals", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Meals_Calories_NonNegative", "[Calories] >= 0");
+
+                            t.HasCheckConstraint("CK_Meals_ProteinGrams_NonNegative", "[ProteinGrams] >= 0");
+                        });
+                });
+
             modelBuilder.Entity("NutritionService.Entities.NutritionPreference", b =>
                 {
                     b.Property<Guid>("Id")

@@ -1,18 +1,26 @@
+using FluentValidation;
 using NutritionService.Enums;
 using NutritionService.Features.NutritionPreferences.Commands;
+using NutritionService.Features.NutritionPreferences.Validation;
 using Xunit;
 
 namespace NutritionService.Tests.Features.NutritionPreferences;
 
 public sealed class SetNutritionGoalCommandHandlerTests
 {
+    private static SetNutritionGoalCommandHandler CreateHandler(
+        InMemoryNutritionPreferenceRepository repository,
+        FakeUnitOfWork unitOfWork,
+        FakeCurrentUserService currentUser) =>
+        new(repository, unitOfWork, currentUser, new NutritionPreferenceValidator());
+
     [Fact]
     public async Task Handle_FirstTimeUser_CreatesPreferenceInsideUnitOfWork()
     {
         var repository = new InMemoryNutritionPreferenceRepository();
         var unitOfWork = new FakeUnitOfWork();
         var currentUser = new FakeCurrentUserService("user-a");
-        var handler = new SetNutritionGoalCommandHandler(repository, unitOfWork, currentUser);
+        var handler = CreateHandler(repository, unitOfWork, currentUser);
 
         var response = await handler.Handle(new SetNutritionGoalCommand(NutritionGoal.GradualLoss), CancellationToken.None);
 
@@ -32,7 +40,7 @@ public sealed class SetNutritionGoalCommandHandlerTests
         var repository = new InMemoryNutritionPreferenceRepository();
         var unitOfWork = new FakeUnitOfWork();
         var currentUser = new FakeCurrentUserService("user-a");
-        var handler = new SetNutritionGoalCommandHandler(repository, unitOfWork, currentUser);
+        var handler = CreateHandler(repository, unitOfWork, currentUser);
 
         var first = await handler.Handle(new SetNutritionGoalCommand(NutritionGoal.GradualLoss), CancellationToken.None);
         var originalCreatedAt = repository.All[0].CreatedAtUtc;
@@ -55,7 +63,7 @@ public sealed class SetNutritionGoalCommandHandlerTests
         var repository = new InMemoryNutritionPreferenceRepository();
         var unitOfWork = new FakeUnitOfWork();
         var currentUser = new FakeCurrentUserService("user-a");
-        var handler = new SetNutritionGoalCommandHandler(repository, unitOfWork, currentUser);
+        var handler = CreateHandler(repository, unitOfWork, currentUser);
 
         await handler.Handle(new SetNutritionGoalCommand(NutritionGoal.GradualLoss), CancellationToken.None);
 
@@ -68,5 +76,19 @@ public sealed class SetNutritionGoalCommandHandlerTests
 
         Assert.Equal(NutritionGoal.GradualLoss, userAPref!.Goal);
         Assert.Equal(NutritionGoal.GradualGain, userBPref!.Goal);
+    }
+
+    [Fact]
+    public async Task Handle_UserIdExceedingMaxLength_ThrowsValidationExceptionFromEntityValidator()
+    {
+        var repository = new InMemoryNutritionPreferenceRepository();
+        var unitOfWork = new FakeUnitOfWork();
+        var currentUser = new FakeCurrentUserService(new string('u', NutritionPreferenceValidator.MaxUserIdLength + 1));
+        var handler = CreateHandler(repository, unitOfWork, currentUser);
+
+        await Assert.ThrowsAsync<ValidationException>(() =>
+            handler.Handle(new SetNutritionGoalCommand(NutritionGoal.Maintain), CancellationToken.None));
+
+        Assert.Empty(repository.All);
     }
 }

@@ -39,7 +39,9 @@ builder.Services.AddProblemDetails();
 builder.Services.AddDbContext<NutritionDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
+builder.Services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
 builder.Services.AddScoped<INutritionPreferenceRepository, NutritionPreferenceRepository>();
+builder.Services.AddScoped<IMealRepository, MealRepository>();
 builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 
 builder.Services.AddMediatR(cfg =>

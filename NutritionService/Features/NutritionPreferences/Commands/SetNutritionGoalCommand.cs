@@ -1,3 +1,4 @@
+using FluentValidation;
 using MediatR;
 using NutritionService.Common.CurrentUser;
 using NutritionService.Common.Responses;
@@ -15,14 +16,15 @@ public sealed record SetNutritionGoalCommand(NutritionGoal Goal)
 public sealed class SetNutritionGoalCommandHandler(
     INutritionPreferenceRepository repository,
     IUnitOfWork unitOfWork,
-    ICurrentUserService currentUserService)
+    ICurrentUserService currentUserService,
+    IValidator<NutritionPreference> entityValidator)
     : IRequestHandler<SetNutritionGoalCommand, RequestResponse<SetNutritionGoalResultDto>>
 {
     public async Task<RequestResponse<SetNutritionGoalResultDto>> Handle(
         SetNutritionGoalCommand request,
         CancellationToken cancellationToken)
     {
-        var userId = currentUserService.UserId;
+        var userId = currentUserService.UserId.Trim();
         var utcNow = DateTime.UtcNow;
 
         var result = await unitOfWork.ExecuteAsync(async ct =>
@@ -39,13 +41,15 @@ public sealed class SetNutritionGoalCommandHandler(
                     UpdatedAtUtc = utcNow
                 };
 
+                await entityValidator.ValidateAndThrowAsync(created, ct);
                 repository.Add(created);
 
                 return new SetNutritionGoalResultDto(created.Goal, created.UpdatedAtUtc, IsCreated: true);
             }
 
             existing.Goal = request.Goal;
-            existing.UpdatedAtUtc = utcNow;
+            await entityValidator.ValidateAndThrowAsync(existing, ct);
+            repository.Update(existing);
 
             return new SetNutritionGoalResultDto(existing.Goal, existing.UpdatedAtUtc, IsCreated: false);
         }, cancellationToken);
