@@ -11,15 +11,18 @@ public class CancelWorkoutSessionCommandHandler
     : IRequestHandler<CancelWorkoutSessionCommand, Result>
 {
     private readonly IGenericRepository<WorkoutSession> _repository;
+    private readonly IWorkoutSessionLock _sessionLock;
     private readonly IUnitOfWork _unitOfWork;
     private readonly ICurrentUser _currentUser;
 
     public CancelWorkoutSessionCommandHandler(
         IGenericRepository<WorkoutSession> repository,
+        IWorkoutSessionLock sessionLock,
         IUnitOfWork unitOfWork,
         ICurrentUser currentUser)
     {
         _repository = repository;
+        _sessionLock = sessionLock;
         _unitOfWork = unitOfWork;
         _currentUser = currentUser;
     }
@@ -28,24 +31,46 @@ public class CancelWorkoutSessionCommandHandler
         CancelWorkoutSessionCommand request,
         CancellationToken cancellationToken)
     {
-        var session = await _repository.Get(x =>
-                x.Id == request.SessionId &&
-                !x.IsDeleted &&
-                x.UserTrainingProgram.UserId == _currentUser.UserId)
-            .FirstOrDefaultAsync(cancellationToken);
+        Result result = Result.Success();
 
-        if (session is null)
-            return Result.NotFound("Workout session not found.");
+        await _unitOfWork.ExecuteAsync(async ct =>
+        {
+            var session = await _sessionLock.GetForUpdateAsync(
+                request.SessionId,
+                ct);
 
-        if (session.Status != WorkoutSessionStatus.InProgress)
-            return Result.Conflict(
-                "Only in-progress workout sessions can be canceled.");
+            if (session is null)
+            {
+                result = Result.NotFound("Workout session not found.");
+                return;
+            }
 
-        session.Status = WorkoutSessionStatus.Canceled;
-        session.FinishedAt = DateTime.UtcNow;
+            var belongsToUser = await _repository.Get(x =>
+                    x.Id == request.SessionId &&
+                    !x.IsDeleted &&
+                    x.UserTrainingProgram.UserId == _currentUser.UserId)
+                .AnyAsync(ct);
 
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
+            if (!belongsToUser)
+            {
+                result = Result.NotFound("Workout session not found.");
+                return;
+            }
 
-        return Result.Success();
+            if (session.Status != WorkoutSessionStatus.InProgress)
+            {
+                result = Result.Conflict(
+                    "Only in-progress workout sessions can be canceled.");
+                return;
+            }
+
+            session.Status = WorkoutSessionStatus.Canceled;
+            session.FinishedAt = DateTime.UtcNow;
+
+            result = Result.Success();
+
+        }, cancellationToken);
+
+        return result;
     }
 }

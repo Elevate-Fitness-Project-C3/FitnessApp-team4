@@ -11,15 +11,21 @@ public class CompleteWorkoutSessionCommandHandler
     : IRequestHandler<CompleteWorkoutSessionCommand, Result>
 {
     private readonly IGenericRepository<WorkoutSession> _repository;
+    private readonly IGenericRepository<WorkoutExercisePerformance> _performanceRepository;
+    private readonly IWorkoutSessionLock _sessionLock;
     private readonly IUnitOfWork _unitOfWork;
     private readonly ICurrentUser _currentUser;
 
     public CompleteWorkoutSessionCommandHandler(
         IGenericRepository<WorkoutSession> repository,
+        IGenericRepository<WorkoutExercisePerformance> performanceRepository,
+        IWorkoutSessionLock sessionLock,
         IUnitOfWork unitOfWork,
         ICurrentUser currentUser)
     {
         _repository = repository;
+        _performanceRepository = performanceRepository;
+        _sessionLock = sessionLock;
         _unitOfWork = unitOfWork;
         _currentUser = currentUser;
     }
@@ -29,38 +35,65 @@ public class CompleteWorkoutSessionCommandHandler
         CancellationToken cancellationToken)
     {
         if (!request.ConfirmFinish)
+        {
             return Result.Invalid(
                 new ValidationError("Finish confirmation is required."));
+        }
 
-        var session = await _repository.Get(x =>
-                x.Id == request.SessionId &&
-                !x.IsDeleted &&
-                x.UserTrainingProgram.UserId == _currentUser.UserId)
-            .Include(x => x.ExercisePerformances)
-            .FirstOrDefaultAsync(cancellationToken);
+        Result result = Result.Success();
 
-        if (session is null)
-            return Result.NotFound("Workout session not found.");
+        await _unitOfWork.ExecuteAsync(async ct =>
+        {
+            var session = await _sessionLock.GetForUpdateAsync(
+                request.SessionId,
+                ct);
 
-        if (session.Status != WorkoutSessionStatus.InProgress)
-            return Result.Conflict(
-                "Only in-progress workout sessions can be completed.");
+            if (session is null)
+            {
+                result = Result.NotFound("Workout session not found.");
+                return;
+            }
 
-        var hasPerformedExercise = session.ExercisePerformances
-            .Any(x =>
-                !x.IsDeleted &&
-                x.Status == WorkoutExercisePerformanceStatus.Performed);
+            var belongsToUser = await _repository.Get(x =>
+                    x.Id == request.SessionId &&
+                    !x.IsDeleted &&
+                    x.UserTrainingProgram.UserId == _currentUser.UserId)
+                .AnyAsync(ct);
 
-        if (!hasPerformedExercise)
-            return Result.Invalid(
-                new ValidationError(
-                    "At least one exercise must be performed before completing the session."));
+            if (!belongsToUser)
+            {
+                result = Result.NotFound("Workout session not found.");
+                return;
+            }
 
-        session.Status = WorkoutSessionStatus.Completed;
-        session.FinishedAt = DateTime.UtcNow;
+            if (session.Status != WorkoutSessionStatus.InProgress)
+            {
+                result = Result.Conflict(
+                    "Only in-progress workout sessions can be completed.");
+                return;
+            }
 
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
+            var hasPerformedExercise = await _performanceRepository.Get(x =>
+                    x.WorkoutSessionId == request.SessionId &&
+                    !x.IsDeleted &&
+                    x.Status == WorkoutExercisePerformanceStatus.Performed)
+                .AnyAsync(ct);
 
-        return Result.Success();
+            if (!hasPerformedExercise)
+            {
+                result = Result.Invalid(
+                    new ValidationError(
+                        "At least one exercise must be performed before completing the session."));
+                return;
+            }
+
+            session.Status = WorkoutSessionStatus.Completed;
+            session.FinishedAt = DateTime.UtcNow;
+
+            result = Result.Success();
+
+        }, cancellationToken);
+
+        return result;
     }
 }
