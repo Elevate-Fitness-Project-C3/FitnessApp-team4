@@ -5,13 +5,14 @@ using NutritionService.Features.NutritionPreferences.Dtos;
 
 namespace NutritionService.Repositories;
 
-public sealed class NutritionPreferenceRepository(NutritionDbContext context) : INutritionPreferenceRepository
+public sealed class NutritionPreferenceRepository(NutritionDbContext context)
+    : GenericRepository<NutritionPreference>(context), INutritionPreferenceRepository
 {
     public Task<NutritionPreferenceDto?> GetByUserIdAsync(
         string userId,
         CancellationToken cancellationToken = default)
     {
-        return context.NutritionPreferences
+        return DbSet
             .AsNoTracking()
             .Where(p => p.UserId == userId)
             .Select(p => new NutritionPreferenceDto(
@@ -25,12 +26,13 @@ public sealed class NutritionPreferenceRepository(NutritionDbContext context) : 
         string userId,
         CancellationToken cancellationToken = default)
     {
-        return context.NutritionPreferences
-            .FirstOrDefaultAsync(p => p.UserId == userId, cancellationToken);
+        return DbSet.FirstOrDefaultAsync(p => p.UserId == userId, cancellationToken);
     }
 
-    public void Add(NutritionPreference preference)
+    public Task<bool> ExistsByUserIdAsync(
+        string userId,
+        CancellationToken cancellationToken = default)
     {
-        context.NutritionPreferences.Add(preference);
+        return ExistsAsync(p => p.UserId == userId, cancellationToken);
     }
 }

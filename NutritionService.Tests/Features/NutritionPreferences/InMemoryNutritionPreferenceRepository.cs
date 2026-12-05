@@ -28,8 +28,20 @@ internal sealed class InMemoryNutritionPreferenceRepository : INutritionPreferen
         return Task.FromResult(_store.FirstOrDefault(p => p.UserId == userId));
     }
 
+    public Task<bool> ExistsByUserIdAsync(
+        string userId,
+        CancellationToken cancellationToken = default)
+    {
+        return Task.FromResult(_store.Any(p => p.UserId == userId));
+    }
+
     public void Add(NutritionPreference preference)
     {
         _store.Add(preference);
+    }
+
+    public void Update(NutritionPreference preference)
+    {
+        preference.UpdatedAtUtc = DateTime.UtcNow;
     }
 }

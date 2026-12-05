@@ -7,6 +7,8 @@ public sealed class NutritionDbContext(DbContextOptions<NutritionDbContext> opti
 {
     public DbSet<NutritionPreference> NutritionPreferences => Set<NutritionPreference>();
 
+    public DbSet<Meal> Meals => Set<Meal>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
