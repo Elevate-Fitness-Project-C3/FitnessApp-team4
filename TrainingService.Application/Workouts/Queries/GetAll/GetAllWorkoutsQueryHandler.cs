@@ -2,14 +2,19 @@ using Ardalis.Result;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using TrainingService.Application.Common.Interfaces;
+using TrainingService.Application.Common.Models;
 using TrainingService.Application.Workouts.Dtos;
 using TrainingService.Domain.Workouts;
 
 namespace TrainingService.Application.Workouts.Queries.GetAll;
 
 public class GetAllWorkoutsQueryHandler
-    : IRequestHandler<GetAllWorkoutsQuery, Result<IReadOnlyList<WorkoutDto>>>
+    : IRequestHandler<
+        GetAllWorkoutsQuery,
+        Result<PaginatedResult<WorkoutDto>>>
 {
+    private const int MaxPageSize = 100;
+
     private readonly IGenericRepository<Workout> _repository;
 
     public GetAllWorkoutsQueryHandler(
@@ -18,23 +23,55 @@ public class GetAllWorkoutsQueryHandler
         _repository = repository;
     }
 
-    public async Task<Result<IReadOnlyList<WorkoutDto>>> Handle(
+    public async Task<Result<PaginatedResult<WorkoutDto>>> Handle(
         GetAllWorkoutsQuery request,
         CancellationToken cancellationToken)
     {
-        var page = Math.Max(request.Page, 1);
-        var pageSize = Math.Clamp(request.PageSize, 1, 100);
+        var validationErrors = new List<ValidationError>();
 
-        var skip = (int)Math.Min(
-            ((long)page - 1) * pageSize,
-            int.MaxValue);
+        if (request.Page < 1)
+        {
+            validationErrors.Add(new ValidationError(
+                nameof(request.Page),
+                "Page must be greater than or equal to 1."));
+        }
 
-        var response = await _repository
+        if (request.PageSize < 1 || request.PageSize > MaxPageSize)
+        {
+            validationErrors.Add(new ValidationError(
+                nameof(request.PageSize),
+                $"PageSize must be between 1 and {MaxPageSize}."));
+        }
+
+        if (validationErrors.Count > 0)
+        {
+            return Result<PaginatedResult<WorkoutDto>>.Invalid(
+                validationErrors);
+        }
+
+        var offset = ((long)request.Page - 1) * request.PageSize;
+
+        if (offset > int.MaxValue)
+        {
+            return Result<PaginatedResult<WorkoutDto>>.Invalid(
+                new ValidationError(
+                    nameof(request.Page),
+                    "The requested page offset is too large."));
+        }
+
+        var skip = (int)offset;
+
+        var query = _repository
             .Get(workout => !workout.IsDeleted)
+            .AsNoTracking();
+
+        var totalCount = await query.CountAsync(cancellationToken);
+
+        var items = await query
             .OrderBy(workout => workout.CreatedAt)
             .ThenBy(workout => workout.Id)
             .Skip(skip)
-            .Take(pageSize)
+            .Take(request.PageSize)
             .Select(workout => new WorkoutDto(
                 workout.Id,
                 workout.Title,
@@ -58,6 +95,13 @@ public class GetAllWorkoutsQueryHandler
             ))
             .ToListAsync(cancellationToken);
 
-        return Result<IReadOnlyList<WorkoutDto>>.Success(response);
+        var paginatedResult = PaginatedResult<WorkoutDto>.Create(
+            items,
+            totalCount,
+            request.Page,
+            request.PageSize);
+
+        return Result<PaginatedResult<WorkoutDto>>.Success(
+            paginatedResult);
     }
 }

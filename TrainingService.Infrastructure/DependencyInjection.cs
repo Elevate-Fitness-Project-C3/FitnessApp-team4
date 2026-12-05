@@ -20,6 +20,7 @@ public static class DependencyInjection
         services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<IUniqueConstraintViolationDetector, SqlServerUniqueConstraintViolationDetector>();
+        services.AddScoped<IWorkoutSessionLock, WorkoutSessionLock>();
 
         return services;
     }
