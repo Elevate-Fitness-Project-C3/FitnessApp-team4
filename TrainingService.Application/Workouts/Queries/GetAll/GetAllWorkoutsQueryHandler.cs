@@ -22,8 +22,19 @@ public class GetAllWorkoutsQueryHandler
         GetAllWorkoutsQuery request,
         CancellationToken cancellationToken)
     {
+        var page = Math.Max(request.Page, 1);
+        var pageSize = Math.Clamp(request.PageSize, 1, 100);
+
+        var skip = (int)Math.Min(
+            ((long)page - 1) * pageSize,
+            int.MaxValue);
+
         var response = await _repository
             .Get(workout => !workout.IsDeleted)
+            .OrderBy(workout => workout.CreatedAt)
+            .ThenBy(workout => workout.Id)
+            .Skip(skip)
+            .Take(pageSize)
             .Select(workout => new WorkoutDto(
                 workout.Id,
                 workout.Title,
