@@ -8,6 +8,7 @@ using NutritionService.Common.ExceptionHandling;
 using NutritionService.Common.Extensions;
 using NutritionService.Data;
 using NutritionService.Data.UnitOfWork;
+using NutritionService.Features.CalorieTargets.Endpoints;
 using NutritionService.Features.NutritionPreferences.Endpoints;
 using NutritionService.Repositories;
 
@@ -53,6 +54,7 @@ builder.Services.AddMediatR(cfg =>
 builder.Services.AddValidatorsFromAssembly(typeof(Program).Assembly);
 
 builder.Services.AddJwtAuthentication();
+builder.Services.AddCalorieTargetServices(builder.Configuration);
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
 
@@ -75,6 +77,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapNutritionPreferenceEndpoints();
+app.MapCalorieTargetEndpoints();
 
 if (app.Environment.IsDevelopment())
 {
