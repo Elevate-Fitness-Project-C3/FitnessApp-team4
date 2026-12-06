@@ -5,6 +5,7 @@ using NutritionService.Features.CalorieTargets.Validation;
 
 namespace NutritionService.Common.Extensions;
 
+// Grouped here instead of Program.cs purely to keep Program.cs clean and organized.
 public static class CalorieTargetExtensions
 {
     public static IServiceCollection AddCalorieTargetServices(
