@@ -14,15 +14,15 @@ public sealed record CreateMealCommand(
     MealType MealType,
     int Calories,
     decimal ProteinGrams)
-    : IRequest<RequestResponse<MealDetailsDto>>;
+    : IRequest<RequestResponse<CreateMealResultDto>>;
 
 public sealed class CreateMealCommandHandler(
     IMealRepository repository,
     IUnitOfWork unitOfWork,
     IValidator<Meal> entityValidator)
-    : IRequestHandler<CreateMealCommand, RequestResponse<MealDetailsDto>>
+    : IRequestHandler<CreateMealCommand, RequestResponse<CreateMealResultDto>>
 {
-    public async Task<RequestResponse<MealDetailsDto>> Handle(
+    public async Task<RequestResponse<CreateMealResultDto>> Handle(
         CreateMealCommand request,
         CancellationToken cancellationToken)
     {
@@ -32,7 +32,7 @@ public sealed class CreateMealCommandHandler(
         {
             if (await repository.ExistsByNameAsync(name, cancellationToken: ct))
             {
-                return RequestResponse<MealDetailsDto>.Fail(
+                return RequestResponse<CreateMealResultDto>.Fail(
                     "A meal with the same name already exists (it may be deactivated).",
                     ErrorType.Conflict);
             }
@@ -49,8 +49,8 @@ public sealed class CreateMealCommandHandler(
             await entityValidator.ValidateAndThrowAsync(meal, ct);
             repository.Add(meal);
 
-            return RequestResponse<MealDetailsDto>.Ok(
-                MealDetailsDto.FromEntity(meal),
+            return RequestResponse<CreateMealResultDto>.Ok(
+                new CreateMealResultDto(meal.Id, meal.CreatedAtUtc),
                 "Meal created successfully.");
         }, cancellationToken);
     }

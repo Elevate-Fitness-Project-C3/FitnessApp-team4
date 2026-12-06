@@ -7,5 +7,6 @@ public enum CalorieTargetUnavailableReason
     ProfileIncomplete = 2,
     TdeeOutdated = 3,
     TdeeUnavailable = 4,
-    FitnessProfileServiceUnavailable = 5
+    FitnessProfileServiceUnavailable = 5,
+    BelowMinimumSafeCalories = 6
 }

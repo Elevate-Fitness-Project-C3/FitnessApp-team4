@@ -1,5 +1,7 @@
 using FluentValidation;
 using MediatR;
+using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
 using NutritionService.Common.CurrentUser;
 using NutritionService.Common.Responses;
 using NutritionService.Data.UnitOfWork;
@@ -20,39 +22,69 @@ public sealed class SetNutritionGoalCommandHandler(
     IValidator<NutritionPreference> entityValidator)
     : IRequestHandler<SetNutritionGoalCommand, RequestResponse<SetNutritionGoalResultDto>>
 {
+    private const string UserIdUniqueIndexName = "IX_NutritionPreferences_UserId";
+
     public async Task<RequestResponse<SetNutritionGoalResultDto>> Handle(
         SetNutritionGoalCommand request,
         CancellationToken cancellationToken)
     {
         var userId = currentUserService.UserId.Trim();
         var utcNow = DateTime.UtcNow;
+        NutritionPreference? pendingInsert = null;
 
-        var result = await unitOfWork.ExecuteAsync(async ct =>
+        SetNutritionGoalResultDto result;
+
+        try
         {
-            var existing = await repository.GetTrackedByUserIdAsync(userId, ct);
-
-            if (existing is null)
+            result = await unitOfWork.ExecuteAsync(async ct =>
             {
-                var created = new NutritionPreference
+                var existing = await repository.GetTrackedByUserIdAsync(userId, ct);
+
+                if (existing is null)
                 {
-                    UserId = userId,
-                    Goal = request.Goal,
-                    CreatedAtUtc = utcNow,
-                    UpdatedAtUtc = utcNow
-                };
+                    var created = new NutritionPreference
+                    {
+                        UserId = userId,
+                        Goal = request.Goal,
+                        CreatedAtUtc = utcNow,
+                        UpdatedAtUtc = utcNow
+                    };
 
-                await entityValidator.ValidateAndThrowAsync(created, ct);
-                repository.Add(created);
+                    await entityValidator.ValidateAndThrowAsync(created, ct);
+                    pendingInsert = created;
+                    repository.Add(created);
 
-                return new SetNutritionGoalResultDto(created.Goal, created.UpdatedAtUtc, IsCreated: true);
+                    return new SetNutritionGoalResultDto(created.Goal, created.UpdatedAtUtc, IsCreated: true);
+                }
+
+                existing.Goal = request.Goal;
+                await entityValidator.ValidateAndThrowAsync(existing, ct);
+                repository.Update(existing);
+
+                return new SetNutritionGoalResultDto(existing.Goal, existing.UpdatedAtUtc, IsCreated: false);
+            }, cancellationToken);
+        }
+        catch (DbUpdateException ex) when (IsUserPreferenceUniqueViolation(ex))
+        {
+            // Another concurrent first-time PUT inserted the row first. Detach the failed
+            // insert entity after UnitOfWork rollback and complete the intended upsert via update.
+            if (pendingInsert is not null)
+            {
+                repository.Detach(pendingInsert);
             }
 
-            existing.Goal = request.Goal;
-            await entityValidator.ValidateAndThrowAsync(existing, ct);
-            repository.Update(existing);
+            result = await unitOfWork.ExecuteAsync(async ct =>
+            {
+                var existing = await repository.GetTrackedByUserIdAsync(userId, ct)
+                    ?? throw ex;
 
-            return new SetNutritionGoalResultDto(existing.Goal, existing.UpdatedAtUtc, IsCreated: false);
-        }, cancellationToken);
+                existing.Goal = request.Goal;
+                await entityValidator.ValidateAndThrowAsync(existing, ct);
+                repository.Update(existing);
+
+                return new SetNutritionGoalResultDto(existing.Goal, existing.UpdatedAtUtc, IsCreated: false);
+            }, cancellationToken);
+        }
 
         var message = result.IsCreated
             ? "Nutrition goal created successfully."
@@ -60,4 +92,8 @@ public sealed class SetNutritionGoalCommandHandler(
 
         return RequestResponse<SetNutritionGoalResultDto>.Ok(result, message);
     }
+
+    private static bool IsUserPreferenceUniqueViolation(DbUpdateException exception) =>
+        exception.GetBaseException() is SqlException { Number: 2601 or 2627 } sqlException &&
+        sqlException.Message.Contains(UserIdUniqueIndexName, StringComparison.OrdinalIgnoreCase);
 }

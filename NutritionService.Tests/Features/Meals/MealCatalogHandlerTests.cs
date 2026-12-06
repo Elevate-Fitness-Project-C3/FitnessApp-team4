@@ -26,7 +26,7 @@ public sealed class MealCatalogHandlerTests
     // ---------- Create ----------
 
     [Fact]
-    public async Task Create_ValidMeal_ReturnsMealWithExplicitUnits()
+    public async Task Create_ValidMeal_ReturnsMinimalIdAndCreatedTimestamp()
     {
         var handler = new CreateMealCommandHandler(_repository, _unitOfWork, _entityValidator);
 
@@ -35,11 +35,11 @@ public sealed class MealCatalogHandlerTests
             CancellationToken.None);
 
         Assert.True(response.Success);
-        Assert.Equal("Oatmeal", response.Data!.Name);
-        Assert.Equal("kcal", response.Data.CaloriesUnit);
-        Assert.Equal("g", response.Data.ProteinUnit);
-        Assert.True(response.Data.IsActive);
+        Assert.NotEqual(Guid.Empty, response.Data!.Id);
+        Assert.NotEqual(default, response.Data.CreatedAtUtc);
         Assert.Single(_repository.All);
+        Assert.Equal("Oatmeal", _repository.All[0].Name);
+        Assert.True(_repository.All[0].IsActive);
     }
 
     [Fact]

@@ -226,4 +226,44 @@ public sealed class MealRecommendationPolicyTests
 
         Assert.Equal(expectedValid, result.IsValid);
     }
+
+    [Fact]
+    public void BuildRecommendations_WhenCaloriesProteinAndNameTie_OrdersDeterministicallyByMealId()
+    {
+        var policy = CreatePolicy();
+        var smallerId = Guid.Parse("00000000-0000-0000-0000-000000000001");
+        var largerId = Guid.Parse("00000000-0000-0000-0000-000000000002");
+
+        var meals = new[]
+        {
+            new MealDetailsDto(largerId, "Same Meal", MealType.Lunch, 500, MealUnits.Calories, 30m, MealUnits.Protein, true, DateTime.UtcNow),
+            new MealDetailsDto(smallerId, "Same Meal", MealType.Lunch, 500, MealUnits.Calories, 30m, MealUnits.Protein, true, DateTime.UtcNow)
+        };
+
+        var personalized = policy.BuildRecommendations(
+            meals,
+            EstimatedTarget(NutritionGoal.Maintain, 2000),
+            MealType.Lunch,
+            null);
+
+        Assert.Equal(smallerId, personalized.Items[0].MealId);
+        Assert.Equal(largerId, personalized.Items[1].MealId);
+
+        var fallbackTarget = new DailyCalorieTargetDto(
+            Status: CalorieTargetStatus.Unavailable,
+            UnavailableReason: CalorieTargetUnavailableReason.ProfileIncomplete,
+            Goal: NutritionGoal.GradualLoss,
+            BaselineTdeeKcal: null,
+            EstimatedDailyCaloriesKcal: null,
+            AdjustmentKcal: null,
+            Unit: null,
+            IsGeneralEstimate: true,
+            Disclaimer: null,
+            ActionGuidance: "Complete profile.",
+            TdeeCalculatedAtUtc: null);
+
+        var goalFallback = policy.BuildRecommendations(meals, fallbackTarget, MealType.Lunch, null);
+        Assert.Equal(smallerId, goalFallback.Items[0].MealId);
+        Assert.Equal(largerId, goalFallback.Items[1].MealId);
+    }
 }

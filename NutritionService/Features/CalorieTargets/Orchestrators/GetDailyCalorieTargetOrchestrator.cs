@@ -85,6 +85,27 @@ public sealed class GetDailyCalorieTargetOrchestrator(
             preference.Goal.Value,
             tdeeResult.TdeeKcal.Value);
 
+        if (!calculation.IsCalculable || !calculation.EstimatedDailyCaloriesKcal.HasValue)
+        {
+            var policyGuidance = calculation.UnavailableGuidance ??
+                "A daily calorie target cannot be calculated safely within the configured policy bounds.";
+
+            var unavailableDto = new DailyCalorieTargetDto(
+                Status: CalorieTargetStatus.Unavailable,
+                UnavailableReason: CalorieTargetUnavailableReason.BelowMinimumSafeCalories,
+                Goal: calculation.Goal,
+                BaselineTdeeKcal: calculation.BaselineTdeeKcal,
+                EstimatedDailyCaloriesKcal: null,
+                AdjustmentKcal: null,
+                Unit: calculation.Unit,
+                IsGeneralEstimate: calculation.IsGeneralEstimate,
+                Disclaimer: calculation.Disclaimer,
+                ActionGuidance: policyGuidance,
+                TdeeCalculatedAtUtc: tdeeResult.CalculatedAtUtc);
+
+            return RequestResponse<DailyCalorieTargetDto>.Ok(unavailableDto, policyGuidance);
+        }
+
         var estimatedDto = new DailyCalorieTargetDto(
             Status: CalorieTargetStatus.Estimated,
             UnavailableReason: CalorieTargetUnavailableReason.None,

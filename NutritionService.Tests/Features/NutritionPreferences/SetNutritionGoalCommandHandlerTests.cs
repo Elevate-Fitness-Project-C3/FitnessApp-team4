@@ -1,4 +1,9 @@
+using System.Reflection;
 using FluentValidation;
+using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
+using NutritionService.Data.UnitOfWork;
+using NutritionService.Entities;
 using NutritionService.Enums;
 using NutritionService.Features.NutritionPreferences.Commands;
 using NutritionService.Features.NutritionPreferences.Validation;
@@ -90,5 +95,97 @@ public sealed class SetNutritionGoalCommandHandlerTests
             handler.Handle(new SetNutritionGoalCommand(NutritionGoal.Maintain), CancellationToken.None));
 
         Assert.Empty(repository.All);
+    }
+
+    [Fact]
+    public async Task Handle_ConcurrentFirstTimeInsertUniqueViolation_DetachesAndRetriesAsUpdate()
+    {
+        var repository = new InMemoryNutritionPreferenceRepository();
+        var currentUser = new FakeCurrentUserService("user-race");
+
+        var racingUnitOfWork = new ConcurrentConflictOnceUnitOfWork(() =>
+        {
+            // Simulate another concurrent request winning the insert before our commit.
+            repository.Add(new NutritionPreference
+            {
+                UserId = "user-race",
+                Goal = NutritionGoal.Maintain,
+                CreatedAtUtc = DateTime.UtcNow,
+                UpdatedAtUtc = DateTime.UtcNow
+            });
+
+            throw new DbUpdateException(
+                "Duplicate key",
+                CreateSqlException(2601, "Cannot insert duplicate key row in object 'dbo.NutritionPreferences' with unique index 'IX_NutritionPreferences_UserId'."));
+        });
+
+        var handler = new SetNutritionGoalCommandHandler(
+            repository,
+            racingUnitOfWork,
+            currentUser,
+            new NutritionPreferenceValidator());
+
+        var response = await handler.Handle(new SetNutritionGoalCommand(NutritionGoal.GradualLoss), CancellationToken.None);
+
+        Assert.True(response.Success);
+        Assert.NotNull(response.Data);
+        Assert.False(response.Data.IsCreated);
+        Assert.Equal(NutritionGoal.GradualLoss, response.Data.Goal);
+        Assert.Equal(2, racingUnitOfWork.ExecuteCallCount);
+        Assert.Single(repository.All);
+        Assert.Equal(NutritionGoal.GradualLoss, repository.All[0].Goal);
+    }
+
+    private static SqlException CreateSqlException(int number, string message)
+    {
+        var sqlErrorCtor = typeof(SqlError)
+            .GetConstructors(BindingFlags.NonPublic | BindingFlags.Instance)
+            .OrderByDescending(c => c.GetParameters().Length)
+            .First();
+
+        var errorArgs = sqlErrorCtor.GetParameters().Select(p =>
+            p.ParameterType == typeof(int) && p.Name == "infoNumber" ? (object?)number
+            : p.ParameterType == typeof(string) && p.Name == "errorMessage" ? message
+            : p.ParameterType.IsValueType ? Activator.CreateInstance(p.ParameterType) : null).ToArray();
+
+        var sqlError = (SqlError)sqlErrorCtor.Invoke(errorArgs);
+
+        var collectionCtor = typeof(SqlErrorCollection)
+            .GetConstructor(BindingFlags.NonPublic | BindingFlags.Instance, null, Type.EmptyTypes, null)!;
+        var collection = (SqlErrorCollection)collectionCtor.Invoke(null);
+        typeof(SqlErrorCollection)
+            .GetMethod("Add", BindingFlags.NonPublic | BindingFlags.Instance)!
+            .Invoke(collection, [sqlError]);
+
+        var createMethod = typeof(SqlException)
+            .GetMethods(BindingFlags.NonPublic | BindingFlags.Static)
+            .First(m => m.Name == "CreateException" && m.GetParameters().Length == 2);
+
+        return (SqlException)createMethod.Invoke(null, [collection, "16.0.0"])!;
+    }
+
+    private sealed class ConcurrentConflictOnceUnitOfWork(Action onFirstExecuteCommit) : IUnitOfWork
+    {
+        public int ExecuteCallCount { get; private set; }
+
+        public Task ExecuteAsync(Func<CancellationToken, Task> action, CancellationToken cancellationToken = default) =>
+            ExecuteAsync<object?>(async ct => { await action(ct); return null; }, cancellationToken);
+
+        public async Task<TResult> ExecuteAsync<TResult>(Func<CancellationToken, Task<TResult>> action, CancellationToken cancellationToken = default)
+        {
+            ExecuteCallCount++;
+            var result = await action(cancellationToken);
+
+            if (ExecuteCallCount == 1)
+            {
+                onFirstExecuteCommit();
+            }
+
+            return result;
+        }
+
+        public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default) => Task.FromResult(1);
+        public Task CreateSavepointAsync(string savepointName, CancellationToken cancellationToken = default) => Task.CompletedTask;
+        public Task RollbackToSavepointAsync(string savepointName, CancellationToken cancellationToken = default) => Task.CompletedTask;
     }
 }

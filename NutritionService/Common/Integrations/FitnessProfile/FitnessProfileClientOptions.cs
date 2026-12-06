@@ -13,4 +13,6 @@ public sealed class FitnessProfileClientOptions
     public int RetryCount { get; init; } = 2;
 
     public int MaxTdeeAgeDays { get; init; } = 30;
+
+    public bool RequireFreshnessTimestamp { get; init; } = true;
 }

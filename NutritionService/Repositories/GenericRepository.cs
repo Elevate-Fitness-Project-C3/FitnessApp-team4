@@ -91,4 +91,11 @@ public class GenericRepository<TEntity>(NutritionDbContext context)
         entity.UpdatedAtUtc = DateTime.UtcNow;
         DbSet.Update(entity);
     }
+
+    public virtual void Detach(TEntity entity)
+    {
+        ArgumentNullException.ThrowIfNull(entity);
+
+        Context.Entry(entity).State = EntityState.Detached;
+    }
 }

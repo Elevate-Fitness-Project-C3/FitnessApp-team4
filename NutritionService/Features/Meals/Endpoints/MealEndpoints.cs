@@ -91,16 +91,7 @@ public static class MealEndpoints
 
             var response = EndpointResponse<CreateMealResponseViewModel>.FromRequestResponse(
                 result,
-                dto => new CreateMealResponseViewModel(
-                    dto.Id,
-                    dto.Name,
-                    dto.MealType,
-                    dto.Calories,
-                    dto.CaloriesUnit,
-                    dto.ProteinGrams,
-                    dto.ProteinUnit,
-                    dto.IsActive,
-                    dto.UpdatedAtUtc),
+                dto => new CreateMealResponseViewModel(dto.Id, dto.CreatedAtUtc),
                 StatusCodes.Status201Created);
 
             return Results.Json(response, statusCode: response.StatusCode);
@@ -125,16 +116,7 @@ public static class MealEndpoints
 
             var response = EndpointResponse<UpdateMealResponseViewModel>.FromRequestResponse(
                 result,
-                dto => new UpdateMealResponseViewModel(
-                    dto.Id,
-                    dto.Name,
-                    dto.MealType,
-                    dto.Calories,
-                    dto.CaloriesUnit,
-                    dto.ProteinGrams,
-                    dto.ProteinUnit,
-                    dto.IsActive,
-                    dto.UpdatedAtUtc));
+                dto => new UpdateMealResponseViewModel(dto.Id, dto.UpdatedAtUtc));
 
             return Results.Json(response, statusCode: response.StatusCode);
         })

@@ -58,7 +58,7 @@ public sealed class CalorieTargetPolicyTests
     }
 
     [Fact]
-    public void Calculate_GradualLoss_WhenBaselineAlreadyBelowFloor_DoesNotIncreaseAboveBaseline()
+    public void Calculate_GradualLoss_WhenBaselineAlreadyBelowFloor_ReturnsNotCalculableInsteadOfBypassingFloor()
     {
         var policy = CreatePolicy(new CalorieTargetPolicyOptions
         {
@@ -68,8 +68,11 @@ public sealed class CalorieTargetPolicyTests
 
         var result = policy.Calculate(NutritionGoal.GradualLoss, 1100m);
 
-        Assert.Equal(1100, result.EstimatedDailyCaloriesKcal);
-        Assert.Equal(0, result.AdjustmentKcal);
+        Assert.False(result.IsCalculable);
+        Assert.Null(result.EstimatedDailyCaloriesKcal);
+        Assert.Null(result.AdjustmentKcal);
+        Assert.Contains("1200", result.UnavailableGuidance);
+        Assert.Contains("not a personalized medical", result.Disclaimer, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]

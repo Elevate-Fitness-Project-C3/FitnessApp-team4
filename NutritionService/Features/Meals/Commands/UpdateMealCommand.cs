@@ -15,15 +15,15 @@ public sealed record UpdateMealCommand(
     MealType MealType,
     int Calories,
     decimal ProteinGrams)
-    : IRequest<RequestResponse<MealDetailsDto>>;
+    : IRequest<RequestResponse<UpdateMealResultDto>>;
 
 public sealed class UpdateMealCommandHandler(
     IMealRepository repository,
     IUnitOfWork unitOfWork,
     IValidator<Meal> entityValidator)
-    : IRequestHandler<UpdateMealCommand, RequestResponse<MealDetailsDto>>
+    : IRequestHandler<UpdateMealCommand, RequestResponse<UpdateMealResultDto>>
 {
-    public async Task<RequestResponse<MealDetailsDto>> Handle(
+    public async Task<RequestResponse<UpdateMealResultDto>> Handle(
         UpdateMealCommand request,
         CancellationToken cancellationToken)
     {
@@ -35,20 +35,20 @@ public sealed class UpdateMealCommandHandler(
 
             if (meal is null)
             {
-                return RequestResponse<MealDetailsDto>.Fail("Meal not found.", ErrorType.NotFound);
+                return RequestResponse<UpdateMealResultDto>.Fail("Meal not found.", ErrorType.NotFound);
             }
 
             // A deactivated meal must be activated first, then edited.
             if (!meal.IsActive)
             {
-                return RequestResponse<MealDetailsDto>.Fail(
+                return RequestResponse<UpdateMealResultDto>.Fail(
                     "Deactivated meals cannot be edited. Activate the meal first.",
                     ErrorType.Conflict);
             }
 
             if (await repository.ExistsByNameAsync(name, meal.Id, ct))
             {
-                return RequestResponse<MealDetailsDto>.Fail(
+                return RequestResponse<UpdateMealResultDto>.Fail(
                     "Another meal with the same name already exists.",
                     ErrorType.Conflict);
             }
@@ -61,8 +61,8 @@ public sealed class UpdateMealCommandHandler(
             await entityValidator.ValidateAndThrowAsync(meal, ct);
             repository.Update(meal);
 
-            return RequestResponse<MealDetailsDto>.Ok(
-                MealDetailsDto.FromEntity(meal),
+            return RequestResponse<UpdateMealResultDto>.Ok(
+                new UpdateMealResultDto(meal.Id, meal.UpdatedAtUtc),
                 "Meal updated successfully.");
         }, cancellationToken);
     }

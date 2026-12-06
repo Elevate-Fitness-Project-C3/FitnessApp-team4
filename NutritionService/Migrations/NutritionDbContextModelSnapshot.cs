@@ -58,6 +58,7 @@ namespace NutritionService.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("Name")
+                        .IsUnique()
                         .HasDatabaseName("IX_Meals_Name");
 
                     b.HasIndex("IsActive", "MealType")

@@ -36,9 +36,7 @@ public sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logge
                 when dbUpdateException.GetBaseException() is SqlException { Number: 2601 or 2627 } sqlException =>
                 EndpointResponse<object>.Fail(
                     StatusCodes.Status409Conflict,
-                    sqlException.Message.Contains("IX_NutritionPreferences_UserId", StringComparison.OrdinalIgnoreCase)
-                        ? "A nutrition preference already exists for the current user."
-                        : "A resource with the same unique identifier already exists."),
+                    ResolveUniqueConstraintMessage(sqlException)),
 
             _ => LogAndCreateServerError(exception)
         };
@@ -47,6 +45,21 @@ public sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logge
         await httpContext.Response.WriteAsJsonAsync(response, cancellationToken);
 
         return true;
+    }
+
+    private static string ResolveUniqueConstraintMessage(SqlException sqlException)
+    {
+        if (sqlException.Message.Contains("IX_NutritionPreferences_UserId", StringComparison.OrdinalIgnoreCase))
+        {
+            return "A nutrition preference already exists for the current user.";
+        }
+
+        if (sqlException.Message.Contains("IX_Meals_Name", StringComparison.OrdinalIgnoreCase))
+        {
+            return "A meal with the same name already exists.";
+        }
+
+        return "A resource with the same unique identifier already exists.";
     }
 
     private EndpointResponse<object> LogAndCreateServerError(Exception exception)

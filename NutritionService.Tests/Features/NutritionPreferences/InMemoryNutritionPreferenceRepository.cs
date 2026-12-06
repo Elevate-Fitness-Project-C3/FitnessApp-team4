@@ -44,4 +44,9 @@ internal sealed class InMemoryNutritionPreferenceRepository : INutritionPreferen
     {
         preference.UpdatedAtUtc = DateTime.UtcNow;
     }
+
+    public void Detach(NutritionPreference preference)
+    {
+        _store.Remove(preference);
+    }
 }

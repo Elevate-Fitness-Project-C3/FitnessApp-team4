@@ -97,13 +97,15 @@ public sealed class MealRecommendationPolicy(IOptions<MealRecommendationPolicyOp
                     .ThenBy(e => e.Distance)
                     .ThenBy(e => e.Meal.Calories)
                     .ThenBy(e => e.Meal.Name, StringComparer.OrdinalIgnoreCase)
+                    .ThenBy(e => e.Meal.Id)
                 : evaluated
                     .OrderBy(e => e.Meal.MealType)
                     .ThenBy(e => e.Meal.Calories <= e.SlotGuideKcal ? 0 : 1)
                     .ThenByDescending(e => e.Meal.ProteinGrams)
                     .ThenBy(e => e.Distance)
                     .ThenBy(e => e.Meal.Calories)
-                    .ThenBy(e => e.Meal.Name, StringComparer.OrdinalIgnoreCase),
+                    .ThenBy(e => e.Meal.Name, StringComparer.OrdinalIgnoreCase)
+                    .ThenBy(e => e.Meal.Id),
 
             NutritionGoal.GradualGain => isSingleMealType
                 ? evaluated
@@ -112,13 +114,15 @@ public sealed class MealRecommendationPolicy(IOptions<MealRecommendationPolicyOp
                     .ThenByDescending(e => e.Meal.ProteinGrams)
                     .ThenByDescending(e => e.Meal.Calories)
                     .ThenBy(e => e.Meal.Name, StringComparer.OrdinalIgnoreCase)
+                    .ThenBy(e => e.Meal.Id)
                 : evaluated
                     .OrderBy(e => e.Meal.MealType)
                     .ThenBy(e => e.Meal.Calories >= (int)Math.Round(e.SlotGuideKcal * 0.75m, MidpointRounding.AwayFromZero) ? 0 : 1)
                     .ThenBy(e => e.Distance)
                     .ThenByDescending(e => e.Meal.ProteinGrams)
                     .ThenByDescending(e => e.Meal.Calories)
-                    .ThenBy(e => e.Meal.Name, StringComparer.OrdinalIgnoreCase),
+                    .ThenBy(e => e.Meal.Name, StringComparer.OrdinalIgnoreCase)
+                    .ThenBy(e => e.Meal.Id),
 
             _ => isSingleMealType
                 ? evaluated
@@ -126,12 +130,14 @@ public sealed class MealRecommendationPolicy(IOptions<MealRecommendationPolicyOp
                     .ThenByDescending(e => e.Meal.ProteinGrams)
                     .ThenBy(e => e.Meal.Calories)
                     .ThenBy(e => e.Meal.Name, StringComparer.OrdinalIgnoreCase)
+                    .ThenBy(e => e.Meal.Id)
                 : evaluated
                     .OrderBy(e => e.Meal.MealType)
                     .ThenBy(e => e.Distance)
                     .ThenByDescending(e => e.Meal.ProteinGrams)
                     .ThenBy(e => e.Meal.Calories)
                     .ThenBy(e => e.Meal.Name, StringComparer.OrdinalIgnoreCase)
+                    .ThenBy(e => e.Meal.Id)
         };
 
         var items = ordered
@@ -177,33 +183,39 @@ public sealed class MealRecommendationPolicy(IOptions<MealRecommendationPolicyOp
                     .OrderBy(m => m.Calories)
                     .ThenByDescending(m => m.ProteinGrams)
                     .ThenBy(m => m.Name, StringComparer.OrdinalIgnoreCase)
+                    .ThenBy(m => m.Id)
                 : meals
                     .OrderBy(m => m.MealType)
                     .ThenBy(m => m.Calories)
                     .ThenByDescending(m => m.ProteinGrams)
-                    .ThenBy(m => m.Name, StringComparer.OrdinalIgnoreCase),
+                    .ThenBy(m => m.Name, StringComparer.OrdinalIgnoreCase)
+                    .ThenBy(m => m.Id),
 
             NutritionGoal.GradualGain => isSingleMealType
                 ? meals
                     .OrderByDescending(m => m.Calories)
                     .ThenByDescending(m => m.ProteinGrams)
                     .ThenBy(m => m.Name, StringComparer.OrdinalIgnoreCase)
+                    .ThenBy(m => m.Id)
                 : meals
                     .OrderBy(m => m.MealType)
                     .ThenByDescending(m => m.Calories)
                     .ThenByDescending(m => m.ProteinGrams)
-                    .ThenBy(m => m.Name, StringComparer.OrdinalIgnoreCase),
+                    .ThenBy(m => m.Name, StringComparer.OrdinalIgnoreCase)
+                    .ThenBy(m => m.Id),
 
             _ => isSingleMealType
                 ? meals
                     .OrderByDescending(m => m.ProteinGrams)
                     .ThenBy(m => m.Calories)
                     .ThenBy(m => m.Name, StringComparer.OrdinalIgnoreCase)
+                    .ThenBy(m => m.Id)
                 : meals
                     .OrderBy(m => m.MealType)
                     .ThenByDescending(m => m.ProteinGrams)
                     .ThenBy(m => m.Calories)
                     .ThenBy(m => m.Name, StringComparer.OrdinalIgnoreCase)
+                    .ThenBy(m => m.Id)
         };
 
         var items = ordered
@@ -260,6 +272,7 @@ public sealed class MealRecommendationPolicy(IOptions<MealRecommendationPolicyOp
             .OrderBy(m => m.MealType)
             .ThenBy(m => m.Calories)
             .ThenBy(m => m.Name, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(m => m.Id)
             .Take(limit)
             .Select(m => new RecommendedMealItemDto(
                 MealId: m.Id,

@@ -124,6 +124,38 @@ public sealed class GetDailyCalorieTargetOrchestratorTests
         Assert.Equal(300, second.Data.AdjustmentKcal);
     }
 
+    [Fact]
+    public async Task Handle_WhenGradualLossBaselineBelowMinimumSafeCalories_ReturnsUnavailableBelowMinimumSafeCalories()
+    {
+        var repo = new InMemoryNutritionPreferenceRepository();
+        repo.Add(new NutritionPreference
+        {
+            UserId = "user-1",
+            Goal = NutritionGoal.GradualLoss,
+            CreatedAtUtc = DateTime.UtcNow,
+            UpdatedAtUtc = DateTime.UtcNow
+        });
+
+        var tdeeClient = new StubFitnessProfileClient(new FitnessProfileTdeeResultDto(
+            FitnessProfileTdeeStatus.Available,
+            TdeeKcal: 1100m,
+            CalculatedAtUtc: DateTime.UtcNow,
+            Guidance: null));
+
+        var mediator = BuildMediator(repo, "user-1", tdeeClient);
+
+        var response = await mediator.Send(new GetDailyCalorieTargetRequest());
+
+        Assert.True(response.Success);
+        Assert.NotNull(response.Data);
+        Assert.Equal(CalorieTargetStatus.Unavailable, response.Data.Status);
+        Assert.Equal(CalorieTargetUnavailableReason.BelowMinimumSafeCalories, response.Data.UnavailableReason);
+        Assert.Null(response.Data.EstimatedDailyCaloriesKcal);
+        Assert.Null(response.Data.AdjustmentKcal);
+        Assert.False(string.IsNullOrWhiteSpace(response.Data.ActionGuidance));
+        Assert.False(string.IsNullOrWhiteSpace(response.Data.Disclaimer));
+    }
+
     private static IMediator BuildMediator(
         INutritionPreferenceRepository repository,
         string userId,

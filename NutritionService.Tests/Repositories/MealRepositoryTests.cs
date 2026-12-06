@@ -106,4 +106,18 @@ public sealed class MealRepositoryTests
         Assert.Throws<ArgumentNullException>(() => repository.Update(null!));
         Assert.Throws<ArgumentNullException>(() => repository.Deactivate(null!));
     }
+
+    [Fact]
+    public void MealModelConfiguration_NameIndexIsUnique()
+    {
+        using var context = CreateContext();
+        var mealEntityType = context.Model.FindEntityType(typeof(Meal));
+        Assert.NotNull(mealEntityType);
+
+        var nameIndex = mealEntityType.GetIndexes()
+            .SingleOrDefault(i => i.GetDatabaseName() == "IX_Meals_Name");
+
+        Assert.NotNull(nameIndex);
+        Assert.True(nameIndex.IsUnique);
+    }
 }

@@ -20,4 +20,6 @@ public interface INutritionPreferenceRepository
     void Add(NutritionPreference preference);
 
     void Update(NutritionPreference preference);
+
+    void Detach(NutritionPreference preference);
 }

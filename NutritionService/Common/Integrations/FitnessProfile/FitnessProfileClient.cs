@@ -2,6 +2,8 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.Extensions.Options;
+using Polly.CircuitBreaker;
+using Polly.Timeout;
 
 namespace NutritionService.Common.Integrations.FitnessProfile;
 
@@ -61,6 +63,16 @@ public sealed class FitnessProfileClient(
 
             return EvaluatePayload(data);
         }
+        catch (TimeoutRejectedException ex)
+        {
+            logger.LogWarning(ex, "FitnessProfileService TDEE request timed out in the resilience pipeline.");
+            return ServiceUnavailable();
+        }
+        catch (BrokenCircuitException ex)
+        {
+            logger.LogWarning(ex, "FitnessProfileService circuit breaker is open.");
+            return ServiceUnavailable();
+        }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
             logger.LogWarning("FitnessProfileService TDEE request timed out.");
@@ -77,13 +89,18 @@ public sealed class FitnessProfileClient(
     {
         if (data.IsOutdated == true || IsStaleTimestamp(data.CalculatedAtUtc))
         {
+            var missingTimestamp = !data.CalculatedAtUtc.HasValue && _options.RequireFreshnessTimestamp;
+            var defaultGuidance = missingTimestamp
+                ? "Your TDEE assessment freshness could not be verified because its calculation timestamp is missing. Please update your Fitness Profile to recalculate your current baseline."
+                : "Your TDEE assessment is outdated. Please update your Fitness Profile inputs to recalculate your current baseline.";
+
             return new FitnessProfileTdeeResultDto(
                 FitnessProfileTdeeStatus.Outdated,
                 TdeeKcal: null,
                 CalculatedAtUtc: data.CalculatedAtUtc,
                 Guidance: !string.IsNullOrWhiteSpace(data.UnavailableReason)
                     ? data.UnavailableReason
-                    : "Your TDEE assessment is outdated. Please update your Fitness Profile inputs to recalculate your current baseline.");
+                    : defaultGuidance);
         }
 
         if (data.IsAvailable == false || !data.Tdee.HasValue || data.Tdee.Value <= 0)
@@ -106,9 +123,14 @@ public sealed class FitnessProfileClient(
 
     private bool IsStaleTimestamp(DateTime? calculatedAtUtc)
     {
-        if (!calculatedAtUtc.HasValue || _options.MaxTdeeAgeDays <= 0)
+        if (_options.MaxTdeeAgeDays <= 0)
         {
             return false;
+        }
+
+        if (!calculatedAtUtc.HasValue)
+        {
+            return _options.RequireFreshnessTimestamp;
         }
 
         var utcValue = calculatedAtUtc.Value.Kind == DateTimeKind.Utc

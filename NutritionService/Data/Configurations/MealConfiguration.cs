@@ -24,6 +24,7 @@ public sealed class MealConfiguration : IEntityTypeConfiguration<Meal>
             .HasMaxLength(150);
 
         builder.HasIndex(m => m.Name)
+            .IsUnique()
             .HasDatabaseName("IX_Meals_Name");
 
         builder.Property(m => m.MealType)

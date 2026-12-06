@@ -26,4 +26,6 @@ public interface IGenericRepository<TEntity> where TEntity : BaseEntity
     void Add(TEntity entity);
 
     void Update(TEntity entity);
+
+    void Detach(TEntity entity);
 }

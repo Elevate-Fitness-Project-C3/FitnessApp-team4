@@ -86,6 +86,7 @@ app.MapMealRecommendationEndpoints();
 
 if (app.Environment.IsDevelopment())
 {
+    await app.ApplyDevelopmentMigrationsAsync();
     app.UseSwagger();
     app.UseSwaggerUI();
     app.MapOpenApi();

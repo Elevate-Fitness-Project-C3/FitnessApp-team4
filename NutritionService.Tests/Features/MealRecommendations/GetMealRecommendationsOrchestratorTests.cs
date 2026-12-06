@@ -119,6 +119,38 @@ public sealed class GetMealRecommendationsOrchestratorTests
     }
 
     [Fact]
+    public async Task Handle_WhenFitnessProfileServiceUnavailable_ActivatesGoalOnlyFallbackWithoutCrashing()
+    {
+        var prefRepo = new InMemoryNutritionPreferenceRepository();
+        prefRepo.Add(new NutritionPreference
+        {
+            UserId = "user-1",
+            Goal = NutritionGoal.GradualLoss,
+            CreatedAtUtc = DateTime.UtcNow,
+            UpdatedAtUtc = DateTime.UtcNow
+        });
+
+        var mealRepo = CreateSeededMealRepository();
+        var tdeeClient = new StubFitnessProfileClient(new FitnessProfileTdeeResultDto(
+            FitnessProfileTdeeStatus.ServiceUnavailable,
+            TdeeKcal: null,
+            CalculatedAtUtc: null,
+            Guidance: "Fitness Profile Service is currently unavailable."));
+
+        var mediator = BuildMediator(prefRepo, mealRepo, "user-1", tdeeClient);
+
+        var response = await mediator.Send(new GetMealRecommendationsRequest(MealType.Lunch, Limit: null));
+
+        Assert.True(response.Success);
+        Assert.NotNull(response.Data);
+        Assert.Equal(MealRecommendationMode.GoalOnlyFallback, response.Data.Mode);
+        Assert.False(response.Data.IsPersonalized);
+        Assert.Equal(CalorieTargetUnavailableReason.FitnessProfileServiceUnavailable, response.Data.MissingDataReason);
+        Assert.Equal(3, response.Data.TotalCount);
+        Assert.Equal("Lentil Soup with Bread", response.Data.Items[0].Name); // lowest calories first for GradualLoss
+    }
+
+    [Fact]
     public void AddMealRecommendationServices_WithValidConfiguration_ResolvesPolicy()
     {
         var config = new ConfigurationBuilder()

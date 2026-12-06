@@ -8,6 +8,8 @@ using Microsoft.Extensions.Options;
 using NutritionService.Common.Extensions;
 using NutritionService.Common.Integrations.FitnessProfile;
 using NutritionService.Features.CalorieTargets.Policies;
+using Polly.CircuitBreaker;
+using Polly.Timeout;
 using Xunit;
 
 namespace NutritionService.Tests.Features.CalorieTargets;
@@ -89,6 +91,65 @@ public sealed class FitnessProfileClientTests
 
         Assert.Equal(FitnessProfileTdeeStatus.ServiceUnavailable, result.Status);
         Assert.Null(result.TdeeKcal);
+    }
+
+    [Fact]
+    public async Task GetCurrentTdeeAsync_TimeoutRejectedException_ReturnsServiceUnavailable()
+    {
+        var client = CreateClient(_ => throw new TimeoutRejectedException("Polly timeout"));
+
+        var result = await client.GetCurrentTdeeAsync(CancellationToken.None);
+
+        Assert.Equal(FitnessProfileTdeeStatus.ServiceUnavailable, result.Status);
+        Assert.Null(result.TdeeKcal);
+    }
+
+    [Fact]
+    public async Task GetCurrentTdeeAsync_BrokenCircuitException_ReturnsServiceUnavailable()
+    {
+        var client = CreateClient(_ => throw new BrokenCircuitException("Circuit open"));
+
+        var result = await client.GetCurrentTdeeAsync(CancellationToken.None);
+
+        Assert.Equal(FitnessProfileTdeeStatus.ServiceUnavailable, result.Status);
+        Assert.Null(result.TdeeKcal);
+    }
+
+    [Fact]
+    public async Task GetCurrentTdeeAsync_CallerRequestedCancellation_PropagatesOperationCanceledException()
+    {
+        using var cts = new CancellationTokenSource();
+        cts.Cancel();
+
+        var client = CreateClient(_ => throw new OperationCanceledException(cts.Token));
+
+        await Assert.ThrowsAsync<OperationCanceledException>(() =>
+            client.GetCurrentTdeeAsync(cts.Token));
+    }
+
+    [Fact]
+    public async Task GetCurrentTdeeAsync_MissingTimestampWhenRequired_ReturnsOutdated()
+    {
+        var json = """{"isAvailable":true,"isOutdated":false,"tdee":2500}""";
+        var client = CreateClient(_ => JsonResponse(HttpStatusCode.OK, json), requireFreshnessTimestamp: true);
+
+        var result = await client.GetCurrentTdeeAsync(CancellationToken.None);
+
+        Assert.Equal(FitnessProfileTdeeStatus.Outdated, result.Status);
+        Assert.Null(result.TdeeKcal);
+        Assert.Contains("timestamp", result.Guidance, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task GetCurrentTdeeAsync_MissingTimestampWhenNotRequired_ReturnsAvailable()
+    {
+        var json = """{"isAvailable":true,"isOutdated":false,"tdee":2500}""";
+        var client = CreateClient(_ => JsonResponse(HttpStatusCode.OK, json), requireFreshnessTimestamp: false);
+
+        var result = await client.GetCurrentTdeeAsync(CancellationToken.None);
+
+        Assert.Equal(FitnessProfileTdeeStatus.Available, result.Status);
+        Assert.Equal(2500m, result.TdeeKcal);
     }
 
     [Fact]
@@ -174,7 +235,8 @@ public sealed class FitnessProfileClientTests
 
     private static FitnessProfileClient CreateClient(
         Func<HttpRequestMessage, HttpResponseMessage> responder,
-        int maxTdeeAgeDays = 30)
+        int maxTdeeAgeDays = 30,
+        bool requireFreshnessTimestamp = true)
     {
         var httpClient = new HttpClient(new StubHttpMessageHandler(responder))
         {
@@ -185,7 +247,8 @@ public sealed class FitnessProfileClientTests
         {
             BaseUrl = "http://fitness-profile-service:8080",
             TdeeEndpointPath = "/api/fitness-profile/assessment/tdee",
-            MaxTdeeAgeDays = maxTdeeAgeDays
+            MaxTdeeAgeDays = maxTdeeAgeDays,
+            RequireFreshnessTimestamp = requireFreshnessTimestamp
         });
 
         return new FitnessProfileClient(
