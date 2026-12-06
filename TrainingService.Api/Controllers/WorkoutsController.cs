@@ -69,11 +69,12 @@ public class WorkoutsController : ControllerBase
     [HttpGet]
     public async Task<IResult> GetAll(
         [FromQuery] int page = 1,
-        [FromQuery] int pageSize = 10)
+        [FromQuery] int pageSize = 10,
+        CancellationToken cancellationToken = default)
     {
-        var query = new GetAllWorkoutsQuery(page, pageSize);
-
-        var result = await _mediator.Send(query);
+        var result = await _mediator.Send(
+            new GetAllWorkoutsQuery(page, pageSize),
+            cancellationToken);
 
         return result.ToApiResponse();
     }
