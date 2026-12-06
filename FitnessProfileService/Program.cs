@@ -5,6 +5,7 @@ using FitnessProfileService.Extensions;
 using FitnessProfileService.Extensions.ExceptionHandling;
 using FitnessProfileService.Features.Onboarding;
 using FitnessProfileService.Features.Recommendations;
+using FitnessProfileService.Features.TrainingPreferences;
 using FitnessProfileService.Infrastructure.Repositories;
 using FitnessProfileService.Persistence;
 using FluentValidation;
@@ -79,6 +80,8 @@ app.UseAuthorization();
 app.MapOnboardingEndpoints();
 
 app.MapRecommendationEndpoints();
+
+app.MapTrainingPreferencesEndpoints();
 
 if (app.Environment.IsDevelopment())
 {
