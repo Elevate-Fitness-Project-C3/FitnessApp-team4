@@ -6,6 +6,7 @@ using NutritionService.Common.Responses;
 
 namespace NutritionService.Common.Extensions;
 
+// Grouped here instead of Program.cs purely to keep Program.cs clean and organized.
 public static class AuthenticationExtensions
 {
     public static IServiceCollection AddJwtAuthentication(this IServiceCollection services)
