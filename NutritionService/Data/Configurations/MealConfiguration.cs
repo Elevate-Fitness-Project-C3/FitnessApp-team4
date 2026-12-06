@@ -50,5 +50,7 @@ public sealed class MealConfiguration : IEntityTypeConfiguration<Meal>
 
         builder.Property(m => m.UpdatedAtUtc)
             .IsRequired();
+
+        builder.HasData(MealSeedData.Meals);
     }
 }

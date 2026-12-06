@@ -69,6 +69,184 @@ namespace NutritionService.Migrations
 
                             t.HasCheckConstraint("CK_Meals_ProteinGrams_NonNegative", "[ProteinGrams] >= 0");
                         });
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("a1000000-0000-0000-0000-000000000001"),
+                            Calories = 350,
+                            CreatedAtUtc = new DateTime(2026, 12, 6, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            MealType = "Breakfast",
+                            Name = "Oatmeal with Banana",
+                            ProteinGrams = 10m,
+                            UpdatedAtUtc = new DateTime(2026, 12, 6, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("a1000000-0000-0000-0000-000000000002"),
+                            Calories = 400,
+                            CreatedAtUtc = new DateTime(2026, 12, 6, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            MealType = "Breakfast",
+                            Name = "Scrambled Eggs with Toast",
+                            ProteinGrams = 24m,
+                            UpdatedAtUtc = new DateTime(2026, 12, 6, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("a1000000-0000-0000-0000-000000000003"),
+                            Calories = 250,
+                            CreatedAtUtc = new DateTime(2026, 12, 6, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            MealType = "Breakfast",
+                            Name = "Greek Yogurt with Berries",
+                            ProteinGrams = 18m,
+                            UpdatedAtUtc = new DateTime(2026, 12, 6, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("a1000000-0000-0000-0000-000000000004"),
+                            Calories = 420,
+                            CreatedAtUtc = new DateTime(2026, 12, 6, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            MealType = "Breakfast",
+                            Name = "Protein Pancakes",
+                            ProteinGrams = 30m,
+                            UpdatedAtUtc = new DateTime(2026, 12, 6, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("a1000000-0000-0000-0000-000000000005"),
+                            Calories = 550,
+                            CreatedAtUtc = new DateTime(2026, 12, 6, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            MealType = "Lunch",
+                            Name = "Grilled Chicken Rice Bowl",
+                            ProteinGrams = 45m,
+                            UpdatedAtUtc = new DateTime(2026, 12, 6, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("a1000000-0000-0000-0000-000000000006"),
+                            Calories = 450,
+                            CreatedAtUtc = new DateTime(2026, 12, 6, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            MealType = "Lunch",
+                            Name = "Tuna Salad Sandwich",
+                            ProteinGrams = 32m,
+                            UpdatedAtUtc = new DateTime(2026, 12, 6, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("a1000000-0000-0000-0000-000000000007"),
+                            Calories = 400,
+                            CreatedAtUtc = new DateTime(2026, 12, 6, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            MealType = "Lunch",
+                            Name = "Lentil Soup with Bread",
+                            ProteinGrams = 20m,
+                            UpdatedAtUtc = new DateTime(2026, 12, 6, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("a1000000-0000-0000-0000-000000000008"),
+                            Calories = 600,
+                            CreatedAtUtc = new DateTime(2026, 12, 6, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            MealType = "Lunch",
+                            Name = "Beef Kofta with Vegetables",
+                            ProteinGrams = 40m,
+                            UpdatedAtUtc = new DateTime(2026, 12, 6, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("a1000000-0000-0000-0000-000000000009"),
+                            Calories = 520,
+                            CreatedAtUtc = new DateTime(2026, 12, 6, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            MealType = "Dinner",
+                            Name = "Baked Salmon with Vegetables",
+                            ProteinGrams = 38m,
+                            UpdatedAtUtc = new DateTime(2026, 12, 6, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("a1000000-0000-0000-0000-000000000010"),
+                            Calories = 480,
+                            CreatedAtUtc = new DateTime(2026, 12, 6, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            MealType = "Dinner",
+                            Name = "Chicken Stir Fry",
+                            ProteinGrams = 40m,
+                            UpdatedAtUtc = new DateTime(2026, 12, 6, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("a1000000-0000-0000-0000-000000000011"),
+                            Calories = 380,
+                            CreatedAtUtc = new DateTime(2026, 12, 6, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            MealType = "Dinner",
+                            Name = "Vegetable Omelette",
+                            ProteinGrams = 26m,
+                            UpdatedAtUtc = new DateTime(2026, 12, 6, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("a1000000-0000-0000-0000-000000000012"),
+                            Calories = 580,
+                            CreatedAtUtc = new DateTime(2026, 12, 6, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            MealType = "Dinner",
+                            Name = "Turkey Meatballs with Pasta",
+                            ProteinGrams = 42m,
+                            UpdatedAtUtc = new DateTime(2026, 12, 6, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("a1000000-0000-0000-0000-000000000013"),
+                            Calories = 200,
+                            CreatedAtUtc = new DateTime(2026, 12, 6, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            MealType = "Snack",
+                            Name = "Apple with Peanut Butter",
+                            ProteinGrams = 6m,
+                            UpdatedAtUtc = new DateTime(2026, 12, 6, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("a1000000-0000-0000-0000-000000000014"),
+                            Calories = 160,
+                            CreatedAtUtc = new DateTime(2026, 12, 6, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            MealType = "Snack",
+                            Name = "Boiled Eggs (2)",
+                            ProteinGrams = 12m,
+                            UpdatedAtUtc = new DateTime(2026, 12, 6, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("a1000000-0000-0000-0000-000000000015"),
+                            Calories = 180,
+                            CreatedAtUtc = new DateTime(2026, 12, 6, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            MealType = "Snack",
+                            Name = "Cottage Cheese Cup",
+                            ProteinGrams = 20m,
+                            UpdatedAtUtc = new DateTime(2026, 12, 6, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = new Guid("a1000000-0000-0000-0000-000000000016"),
+                            Calories = 220,
+                            CreatedAtUtc = new DateTime(2026, 12, 6, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            MealType = "Snack",
+                            Name = "Mixed Nuts",
+                            ProteinGrams = 7m,
+                            UpdatedAtUtc = new DateTime(2026, 12, 6, 0, 0, 0, 0, DateTimeKind.Utc)
+                        });
                 });
 
             modelBuilder.Entity("NutritionService.Entities.NutritionPreference", b =>

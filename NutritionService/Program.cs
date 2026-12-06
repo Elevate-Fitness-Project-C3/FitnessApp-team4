@@ -9,6 +9,7 @@ using NutritionService.Common.Extensions;
 using NutritionService.Data;
 using NutritionService.Data.UnitOfWork;
 using NutritionService.Features.CalorieTargets.Endpoints;
+using NutritionService.Features.Meals.Endpoints;
 using NutritionService.Features.NutritionPreferences.Endpoints;
 using NutritionService.Repositories;
 
@@ -78,6 +79,7 @@ app.UseAuthorization();
 
 app.MapNutritionPreferenceEndpoints();
 app.MapCalorieTargetEndpoints();
+app.MapMealEndpoints();
 
 if (app.Environment.IsDevelopment())
 {

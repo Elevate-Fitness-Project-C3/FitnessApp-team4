@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using NutritionService.Common.Authentication;
+using NutritionService.Common.Responses;
 
 namespace NutritionService.Common.Extensions;
 
@@ -35,6 +36,20 @@ public static class AuthenticationExtensions
                 options.MapInboundClaims = false;
                 options.IncludeErrorDetails = false;
 
+                // Authenticated but not allowed (e.g. a User calling an Admin-only endpoint):
+                // return the same EndpointResponse envelope used by every other error.
+                options.Events = new JwtBearerEvents
+                {
+                    OnForbidden = async context =>
+                    {
+                        context.Response.StatusCode = StatusCodes.Status403Forbidden;
+                        await context.Response.WriteAsJsonAsync(
+                            EndpointResponse<object>.Fail(
+                                StatusCodes.Status403Forbidden,
+                                "You do not have permission to perform this action."));
+                    }
+                };
+
                 options.TokenValidationParameters = new TokenValidationParameters
                 {
                     ValidateIssuer = true,
@@ -57,7 +72,7 @@ public static class AuthenticationExtensions
                 };
             });
 
-        services.AddAuthorization();
+        services.AddAuthorization(AuthorizationPolicies.Register);
 
         return services;
     }
