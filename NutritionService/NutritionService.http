@@ -1,6 +1,53 @@
 @NutritionService_HostAddress = http://localhost:5041
+@JwtToken = REPLACE_WITH_VALID_JWT_FROM_IDENTITY_SERVICE
 
-GET {{NutritionService_HostAddress}}/weatherforecast/
+### 1. Unauthorized check (expects 401)
+GET {{NutritionService_HostAddress}}/api/nutrition/preference
 Accept: application/json
 
 ###
+
+### 2. Get my nutrition preference (before setting -> expects 200 with selection prompt)
+GET {{NutritionService_HostAddress}}/api/nutrition/preference
+Authorization: Bearer {{JwtToken}}
+Accept: application/json
+
+###
+
+### 3. Set nutrition goal - Invalid value (expects 400)
+PUT {{NutritionService_HostAddress}}/api/nutrition/preference
+Authorization: Bearer {{JwtToken}}
+Content-Type: application/json
+
+{
+  "goal": "InvalidGoal"
+}
+
+###
+
+### 4. Set nutrition goal - Create (expects 200, isCreated: true)
+PUT {{NutritionService_HostAddress}}/api/nutrition/preference
+Authorization: Bearer {{JwtToken}}
+Content-Type: application/json
+
+{
+  "goal": "GradualLoss"
+}
+
+###
+
+### 5. Set nutrition goal - Update (expects 200, isCreated: false, updated timestamp)
+PUT {{NutritionService_HostAddress}}/api/nutrition/preference
+Authorization: Bearer {{JwtToken}}
+Content-Type: application/json
+
+{
+  "goal": "Maintain"
+}
+
+###
+
+### 6. Get my nutrition preference (after setting -> expects 200 with Maintain)
+GET {{NutritionService_HostAddress}}/api/nutrition/preference
+Authorization: Bearer {{JwtToken}}
+Accept: application/json

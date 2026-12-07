@@ -6,6 +6,25 @@
       "serviceActions": {
         "fitnessprofileservice": "StartDebugging"
       }
+    },
+    "Docker Compose (Nutrition)": {
+      "commandName": "DockerCompose",
+      "commandVersion": "1.0",
+      "composeLaunchAction": "LaunchBrowser",
+      "composeLaunchServiceName": "nutrition-service",
+      "composeLaunchUrl": "{Scheme}://localhost:{ServicePort}/swagger",
+      "serviceActions": {
+        "audit-service": "DoNotStart",
+        "rabbitmq": "DoNotStart",
+        "fitness-profile-service": "StartWithoutDebugging",
+        "identity-service": "StartWithoutDebugging",
+        "identity-public-key": "StartWithoutDebugging",
+        "nutrition-service": "StartDebugging",
+        "payment-service": "StartWithoutDebugging",
+        "progress-service": "StartWithoutDebugging",
+        "sql-server": "StartWithoutDebugging",
+        "training-service": "StartWithoutDebugging"
+      }
     }
   }
 }

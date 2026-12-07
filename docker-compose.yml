@@ -89,6 +89,9 @@ services:
     environment:
       ASPNETCORE_HTTP_PORTS: "8080"
       ConnectionStrings__DefaultConnection: "${NUTRITION_CONNECTION_STRING:-}"
+      Jwt__Issuer: "IdentityService"
+      Jwt__Audience: "${IDENTITY_JWT_AUDIENCE:?Set IDENTITY_JWT_AUDIENCE in .env}"
+      Jwt__JwksUrl: "http://identity-service:8080/.well-known/jwks.json"
     depends_on:
       sql-server:
         condition: service_healthy
