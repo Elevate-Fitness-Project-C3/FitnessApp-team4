@@ -1,5 +1,6 @@
 using Ardalis.Result;
 using MediatR;
+using Microsoft.EntityFrameworkCore;
 using TrainingService.Application.Common.Interfaces;
 using TrainingService.Application.WorkoutSessions.Queries.HasInProgressWorkoutSession;
 using TrainingService.Domain.UserTrainingPrograms.Enums;
@@ -13,22 +14,36 @@ public class StopUserTrainingProgramCommandHandler
     private readonly IUnitOfWork _unitOfWork;
     private readonly ICurrentUser _currentUser;
     private readonly IMediator _mediator;
+    private readonly IProgramLifecycleLock _lifecycleLock;
 
     public StopUserTrainingProgramCommandHandler(
         IGenericRepository<Domain.UserTrainingPrograms.UserTrainingProgram> repository,
         IUnitOfWork unitOfWork,
         ICurrentUser currentUser,
-        IMediator mediator)
+        IMediator mediator,
+        IProgramLifecycleLock lifecycleLock)
     {
         _repository = repository;
         _unitOfWork = unitOfWork;
         _currentUser = currentUser;
         _mediator = mediator;
+        _lifecycleLock = lifecycleLock;
     }
 
     public async Task<Result> Handle(
         StopUserTrainingProgramCommand request,
         CancellationToken cancellationToken)
+    {
+        Result result = Result.Conflict("Another training lifecycle operation is in progress.");
+        await _unitOfWork.ExecuteAsync(async ct =>
+        {
+            if (await _lifecycleLock.TryAcquireAsync(_currentUser.UserId, ct))
+                result = await StopUnderLockAsync(ct);
+        }, cancellationToken);
+        return result;
+    }
+
+    private async Task<Result> StopUnderLockAsync(CancellationToken cancellationToken)
     {
         var hasInProgressSession = await _mediator.Send(
             new HasInProgressWorkoutSessionQuery(),
@@ -40,12 +55,12 @@ public class StopUserTrainingProgramCommandHandler
         
         var userId = _currentUser.UserId;
 
-        var activeProgram = _repository
+        var activeProgram = await _repository
             .Get(x =>
                 x.UserId == userId &&
                 x.Status == UserTrainingProgramStatus.Active &&
                 !x.IsDeleted)
-            .FirstOrDefault();
+            .FirstOrDefaultAsync(cancellationToken);
 
         if (activeProgram is null)
             return Result.NotFound("No active training program found.");

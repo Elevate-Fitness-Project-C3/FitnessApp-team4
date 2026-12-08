@@ -22,6 +22,7 @@ public static class DependencyInjection
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<IUniqueConstraintViolationDetector, SqlServerUniqueConstraintViolationDetector>();
         services.AddScoped<IWorkoutSessionLock, WorkoutSessionLock>();
+        services.AddScoped<IProgramLifecycleLock, ProgramLifecycleLock>();
         
         services.AddTransient<CurrentUserTokenHandler>();
 
