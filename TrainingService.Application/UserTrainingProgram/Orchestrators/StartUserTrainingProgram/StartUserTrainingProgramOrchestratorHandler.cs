@@ -1,52 +1,67 @@
 using Ardalis.Result;
 using MediatR;
+using TrainingService.Application.Common.Interfaces;
 using TrainingService.Application.UserTrainingProgram.Queries.GetProgramById;
 using TrainingService.Application.UserTrainingProgram.Queries.GetActiveUserTrainingProgram;
 using TrainingService.Application.UserTrainingProgram.Commands.CreateUserTrainingProgram;
-using TrainingService.Application.UserTrainingProgram.Orchestrators.StartUserTrainingProgram;
+using TrainingService.Application.UserTrainingProgram.Commands.StopUserTrainingProgram;
 using TrainingService.Domain.Programs.Enums;
 
 namespace TrainingService.Application.UserTrainingProgram.Orchestrators.StartUserTrainingProgram;
 
-public class StartUserTrainingProgramOrchestratorHandler
+public class StartUserTrainingProgramOrchestratorHandler(
+    IMediator mediator, IUnitOfWork unitOfWork, ICurrentUser currentUser, IProgramLifecycleLock lifecycleLock)
     : IRequestHandler<StartUserTrainingProgramOrchestrator, Result<Guid>>
 {
-    private readonly IMediator _mediator;
-
-    public StartUserTrainingProgramOrchestratorHandler(IMediator mediator)
+    public async Task<Result<Guid>> Handle(StartUserTrainingProgramOrchestrator request, CancellationToken cancellationToken)
     {
-        _mediator = mediator;
-    }
-
-    public async Task<Result<Guid>> Handle(
-        StartUserTrainingProgramOrchestrator request,
-        CancellationToken cancellationToken)
-    {
-        var program = await _mediator.Send(
-            new GetProgramByIdQuery(request.ProgramId),
-            cancellationToken);
-
-        if (program is null)
-            return Result<Guid>.NotFound("Program not found.");
-
-        if (program.Status != ProgramStatus.Published)
-            return Result<Guid>.Conflict("Only published programs can be started.");
-
-        var activeProgram = await _mediator.Send(
-            new GetActiveUserTrainingProgramQuery(),
-            cancellationToken);
-
-        if (activeProgram is not null)
+        Result<Guid> result = Result<Guid>.Conflict("Another training lifecycle operation is in progress.");
+        await unitOfWork.ExecuteAsync(async ct =>
         {
-            if (activeProgram.ProgramId == request.ProgramId)
-                return Result<Guid>.Success(activeProgram.Id);
+            if (!await lifecycleLock.TryAcquireAsync(currentUser.UserId, ct))
+                return;
 
-            return Result<Guid>.Conflict(
-                "You already have an active training program.");
-        }
+            var active = await mediator.Send(new GetActiveUserTrainingProgramQuery(), ct);
+            if (active is not null && active.ProgramId == request.ProgramId)
+            {
+                result = Result<Guid>.Success(active.Id);
+                return;
+            }
 
-        return await _mediator.Send(
-            new CreateUserTrainingProgramCommand(request.ProgramId),
-            cancellationToken);
+            var program = await mediator.Send(new GetProgramByIdQuery(request.ProgramId), ct);
+            if (program is null || program.IsDeleted)
+            {
+                result = Result<Guid>.NotFound("Program not found.");
+                return;
+            }
+
+            if (program.Status != ProgramStatus.Published)
+            {
+                result = Result<Guid>.Conflict("Only published programs can be started.");
+                return;
+            }
+
+            if (program.AccessTier == AccessTier.Premium)
+            {
+                result = Result<Guid>.Forbidden("Premium programs are not available in the current version.");
+                return;
+            }
+
+            if (active is not null)
+            {
+                var stopped = await mediator.Send(new StopUserTrainingProgramCommand(), ct);
+                if (!stopped.IsSuccess)
+                {
+                    result = Result<Guid>.Conflict(stopped.Errors.FirstOrDefault() ?? "The active program could not be stopped.");
+                    return;
+                }
+            }
+
+            result = await mediator.Send(new CreateUserTrainingProgramCommand(request.ProgramId), ct);
+            if (!result.IsSuccess)
+                throw new InvalidOperationException("Unable to create a new training program attempt.");
+        }, cancellationToken);
+
+        return result;
     }
 }
