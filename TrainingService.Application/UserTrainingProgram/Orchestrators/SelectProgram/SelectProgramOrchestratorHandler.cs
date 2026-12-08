@@ -1,4 +1,8 @@
 using Ardalis.Result;
+using System.Net;
+using System.Text.Json;
+using TrainingService.Application.Common.Dtos;
+using TrainingService.Application.UserTrainingProgram.Queries.GetActiveUserTrainingProgram;
 using MediatR;
 using TrainingService.Application.Common.Enums;
 using TrainingService.Application.Common.Interfaces;
@@ -26,6 +30,10 @@ public class SelectProgramOrchestratorHandler
         SelectProgramOrchestrator request,
         CancellationToken cancellationToken)
     {
+        var active = await _mediator.Send(new GetActiveUserTrainingProgramQuery(), cancellationToken);
+        if (active is not null && active.ProgramId == request.ProgramId)
+            return Result<SelectProgramResponse>.Success(new SelectProgramResponse(false, [], active.Id));
+
         var programResult = await _mediator.Send(
             new GetProgramByIdQuery(request.ProgramId),
             cancellationToken);
@@ -44,8 +52,27 @@ public class SelectProgramOrchestratorHandler
                 "Premium programs are not available in the current version.");
         }
 
-        var profile = await _fitnessProfileClient.GetMyFitnessProfileAsync(
-            cancellationToken);
+        FitnessProfileDto? profile;
+        try
+        {
+            profile = await _fitnessProfileClient.GetMyFitnessProfileAsync(cancellationToken);
+        }
+        catch (HttpRequestException ex) when (ex.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
+        {
+            return Result<SelectProgramResponse>.Unauthorized();
+        }
+        catch (HttpRequestException)
+        {
+            return Result<SelectProgramResponse>.Unavailable("Fitness Profile Service is unavailable.");
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            return Result<SelectProgramResponse>.Unavailable("Fitness Profile Service timed out.");
+        }
+        catch (JsonException)
+        {
+            return Result<SelectProgramResponse>.Unavailable("Fitness Profile Service returned an invalid response.");
+        }
 
         if (profile is null)
         {
@@ -53,9 +80,10 @@ public class SelectProgramOrchestratorHandler
                 "Fitness profile was not found. Complete your onboarding first.");
         }
 
-        if (!profile.IsOnboardingComplete ||
-            profile.TrainingExperienceLevel is null ||
-            profile.AvailableDaysPerWeek is null)
+        if (profile.Status != RecommendationProfileStatus.Ready ||
+            profile.PrimaryGoal is null || !Enum.IsDefined(profile.PrimaryGoal.Value) ||
+            profile.TrainingExperienceLevel is null || !Enum.IsDefined(profile.TrainingExperienceLevel.Value) ||
+            profile.AvailableDaysPerWeek is not (>= 1 and <= 7))
         {
             return Result<SelectProgramResponse>.Conflict(
                 "Complete your onboarding before selecting a program.");
@@ -63,7 +91,7 @@ public class SelectProgramOrchestratorHandler
 
         var warnings = new List<string>();
 
-        var expectedGoal = profile.FitnessGoal switch
+        var expectedGoal = profile.PrimaryGoal switch
         {
             FitnessProfileGoal.LoseWeight => ProgramGoal.WeightLoss,
             FitnessProfileGoal.GainWeight => ProgramGoal.WeightGain,
@@ -71,16 +99,10 @@ public class SelectProgramOrchestratorHandler
             _ => (ProgramGoal?)null
         };
 
-        if (expectedGoal is null)
-        {
-            return Result<SelectProgramResponse>.Conflict(
-                "Your fitness goal is not supported by the available programs.");
-        }
-
-        if (expectedGoal.Value != program.Goal)
+        if (expectedGoal is null || expectedGoal.Value != program.Goal)
         {
             warnings.Add(
-                $"This program goal ({program.Goal}) does not match your fitness goal ({profile.FitnessGoal}).");
+                $"This program goal ({program.Goal}) does not match your fitness goal ({profile.PrimaryGoal}).");
         }
 
         var expectedLevel = profile.TrainingExperienceLevel switch
@@ -124,9 +146,14 @@ public class SelectProgramOrchestratorHandler
 
         if (!startResult.IsSuccess)
         {
-            return Result<SelectProgramResponse>.Conflict(
-                startResult.Errors.FirstOrDefault() ??
-                "Unable to start the selected program.");
+            var message = startResult.Errors.FirstOrDefault() ?? "Unable to start the selected program.";
+            return startResult.Status switch
+            {
+                ResultStatus.NotFound => Result<SelectProgramResponse>.NotFound(message),
+                ResultStatus.Forbidden => Result<SelectProgramResponse>.Forbidden(message),
+                ResultStatus.Unauthorized => Result<SelectProgramResponse>.Unauthorized(),
+                _ => Result<SelectProgramResponse>.Conflict(message)
+            };
         }
 
         return Result<SelectProgramResponse>.Success(

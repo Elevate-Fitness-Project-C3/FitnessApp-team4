@@ -17,7 +17,9 @@ public class CurrentUserTokenHandler(
         if (!string.IsNullOrWhiteSpace(authorizationHeader) &&
             AuthenticationHeaderValue.TryParse(
                 authorizationHeader,
-                out var authenticationHeader))
+                out var authenticationHeader) &&
+            string.Equals(authenticationHeader.Scheme, "Bearer", StringComparison.OrdinalIgnoreCase) &&
+            !string.IsNullOrWhiteSpace(authenticationHeader.Parameter))
         {
             request.Headers.Authorization = authenticationHeader;
         }
