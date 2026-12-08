@@ -1,6 +1,7 @@
 using Ardalis.Result;
 using MediatR;
 using TrainingService.Application.Common.Interfaces;
+using TrainingService.Application.WorkoutSessions.Queries.HasInProgressWorkoutSession;
 using TrainingService.Domain.UserTrainingPrograms.Enums;
 
 namespace TrainingService.Application.UserTrainingProgram.Commands.StopUserTrainingProgram;
@@ -11,21 +12,32 @@ public class StopUserTrainingProgramCommandHandler
     private readonly IGenericRepository<Domain.UserTrainingPrograms.UserTrainingProgram> _repository;
     private readonly IUnitOfWork _unitOfWork;
     private readonly ICurrentUser _currentUser;
+    private readonly IMediator _mediator;
 
     public StopUserTrainingProgramCommandHandler(
         IGenericRepository<Domain.UserTrainingPrograms.UserTrainingProgram> repository,
         IUnitOfWork unitOfWork,
-        ICurrentUser currentUser)
+        ICurrentUser currentUser,
+        IMediator mediator)
     {
         _repository = repository;
         _unitOfWork = unitOfWork;
         _currentUser = currentUser;
+        _mediator = mediator;
     }
 
     public async Task<Result> Handle(
         StopUserTrainingProgramCommand request,
         CancellationToken cancellationToken)
     {
+        var hasInProgressSession = await _mediator.Send(
+            new HasInProgressWorkoutSessionQuery(),
+            cancellationToken);
+
+        if (hasInProgressSession)
+            return Result.Conflict(
+                "You cannot stop your program while a workout session is in progress. Complete or cancel it first.");
+        
         var userId = _currentUser.UserId;
 
         var activeProgram = _repository

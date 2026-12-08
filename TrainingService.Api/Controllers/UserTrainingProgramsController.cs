@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using TrainingService.Api.Common.Mapping;
 using TrainingService.Application.UserTrainingProgram.Commands.StopUserTrainingProgram;
-using TrainingService.Application.UserTrainingProgram.Orchestrators.StartUserTrainingProgram;
+using TrainingService.Application.UserTrainingProgram.Orchestrators.SelectProgram;
 using TrainingService.Application.UserTrainingProgram.Queries.GetActiveUserTrainingProgram;
 using TrainingService.Application.UserTrainingProgram.Queries.GetUserTrainingProgramById;
 using TrainingService.Application.UserTrainingProgram.Queries.GetUserTrainingProgramHistory;
@@ -21,14 +21,16 @@ public class UserTrainingProgramsController : ControllerBase
     {
         _mediator = mediator;
     }
-
-    [HttpPost("start")]
-    public async Task<IResult> Start(
-        [FromBody] StartUserTrainingProgramRequest request,
+    
+    [HttpPost("select")]
+    public async Task<IResult> Select(
+        [FromBody] SelectProgramRequest request,
         CancellationToken cancellationToken)
     {
         var result = await _mediator.Send(
-            new StartUserTrainingProgramOrchestrator(request.ProgramId),
+            new SelectProgramOrchestrator(
+                request.ProgramId,
+                request.ConfirmWarnings),
             cancellationToken);
 
         return result.ToApiResponse();
