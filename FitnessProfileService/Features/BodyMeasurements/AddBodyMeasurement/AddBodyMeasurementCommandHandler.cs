@@ -46,6 +46,7 @@ public sealed class AddBodyMeasurementCommandHandler : IRequestHandler<AddBodyMe
 
         var measurement = new BodyMeasurement
         {
+            Id = Guid.Empty,
             HeightCm = request.HeightCm,
             WeightKg = request.WeightKg,
             RecordedAt = DateTimeOffset.UtcNow
