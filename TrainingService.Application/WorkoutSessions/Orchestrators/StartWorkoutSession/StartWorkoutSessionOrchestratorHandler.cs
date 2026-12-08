@@ -1,5 +1,6 @@
 using Ardalis.Result;
 using MediatR;
+using TrainingService.Application.Common.Interfaces;
 using TrainingService.Application.ProgramWorkouts.Queries.GetProgramWorkoutById;
 using TrainingService.Application.UserTrainingProgram.Queries.GetActiveUserTrainingProgram;
 using TrainingService.Application.WorkoutSessions.Commands.CreateWorkoutSession;
@@ -11,14 +12,34 @@ public class StartWorkoutSessionOrchestratorHandler
     : IRequestHandler<StartWorkoutSessionOrchestrator, Result<Guid>>
 {
     private readonly IMediator _mediator;
+    private readonly IUnitOfWork _unitOfWork;
+    private readonly ICurrentUser _currentUser;
+    private readonly IProgramLifecycleLock _lifecycleLock;
 
-    public StartWorkoutSessionOrchestratorHandler(IMediator mediator)
+    public StartWorkoutSessionOrchestratorHandler(IMediator mediator, IUnitOfWork unitOfWork,
+        ICurrentUser currentUser, IProgramLifecycleLock lifecycleLock)
     {
         _mediator = mediator;
+        _unitOfWork = unitOfWork;
+        _currentUser = currentUser;
+        _lifecycleLock = lifecycleLock;
     }
 
     public async Task<Result<Guid>> Handle(
         StartWorkoutSessionOrchestrator request,
+        CancellationToken cancellationToken)
+    {
+        Result<Guid> result = Result<Guid>.Conflict("Another training lifecycle operation is in progress.");
+        await _unitOfWork.ExecuteAsync(async ct =>
+        {
+            if (await _lifecycleLock.TryAcquireAsync(_currentUser.UserId, ct))
+                result = await StartUnderLockAsync(request, ct);
+        }, cancellationToken);
+
+        return result;
+    }
+
+    private async Task<Result<Guid>> StartUnderLockAsync(StartWorkoutSessionOrchestrator request,
         CancellationToken cancellationToken)
     {
         var activeProgram = await _mediator.Send(
