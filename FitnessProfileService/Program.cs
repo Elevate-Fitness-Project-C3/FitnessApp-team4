@@ -4,6 +4,7 @@ using FitnessProfileService.Domain.Repositories;
 using FitnessProfileService.Extensions;
 using FitnessProfileService.Extensions.ExceptionHandling;
 using FitnessProfileService.Features.BodyMeasurements;
+using FitnessProfileService.Features.EnergyAssessment;
 using FitnessProfileService.Features.Onboarding;
 using FitnessProfileService.Features.Profile;
 using FitnessProfileService.Features.Recommendations;
@@ -88,6 +89,8 @@ app.MapTrainingPreferencesEndpoints();
 app.MapBodyMeasurementsEndpoints();
 
 app.MapProfileEndpoints();
+
+app.MapEnergyAssessmentEndpoints();
 
 if (app.Environment.IsDevelopment())
 {
