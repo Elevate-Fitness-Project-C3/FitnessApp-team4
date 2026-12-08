@@ -1,4 +1,5 @@
 ﻿using FitnessProfileService.Features.BodyMeasurements.AddBodyMeasurement;
+using FitnessProfileService.Features.BodyMeasurements.GetBodyMetricsAssessment;
 using FitnessProfileService.Features.BodyMeasurements.GetLatestMeasurement;
 using FitnessProfileService.Features.BodyMeasurements.GetMyMeasurements;
 using MediatR;
@@ -64,6 +65,23 @@ public static class BodyMeasurementsEndpoints
             .Produces<BodyMeasurementDto>(StatusCodes.Status200OK)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status404NotFound);
+
+
+        group.MapGet("/body-measurements/assessment", async (
+            ISender sender,
+            CancellationToken cancellationToken) =>
+        {
+
+            var assessment = await sender.Send(
+                new GetBodyMetricsAssessmentQuery(),
+                cancellationToken);
+
+
+            return Results.Ok(assessment);
+        })
+            .Produces<BodyMetricsAssessmentDto>(StatusCodes.Status200OK)
+            .ProducesProblem(StatusCodes.Status401Unauthorized);
+
 
         return group;
     }
