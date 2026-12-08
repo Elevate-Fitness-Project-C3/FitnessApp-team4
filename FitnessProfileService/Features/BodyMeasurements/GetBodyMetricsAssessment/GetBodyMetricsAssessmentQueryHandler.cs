@@ -47,7 +47,8 @@ public sealed class GetBodyMetricsAssessmentQueryHandler : IRequestHandler<GetBo
             .Select(bm => new
             {
                 bm.HeightCm,
-                bm.WeightKg
+                bm.WeightKg,
+                DateOfBirth = bm.FitnessProfile.DateOfBirth
             })
             .ToListAsync(cancellationToken);
 
@@ -58,18 +59,35 @@ public sealed class GetBodyMetricsAssessmentQueryHandler : IRequestHandler<GetBo
 
         var latestMeasurement = measurements[0];
 
-        var heightMeters = latestMeasurement.HeightCm / 100m;
+        var age = CalculateAge(latestMeasurement.DateOfBirth);
 
-        var bmi = latestMeasurement.WeightKg / (heightMeters * heightMeters);
+        var isAdult = age >= 18;
+
+        MetricAssessmentDto bmiResult;
+
+        if (!isAdult)
+        {
+            bmiResult = new MetricAssessmentDto(
+                null,
+                UnavailableStatus,
+                BmiUnit,
+                "Adult BMI screening is not applicable to users under 18.");
+        }
+        else
+        {
+            var heightMeters = latestMeasurement.HeightCm / 100m;
+
+            var bmi = latestMeasurement.WeightKg / (heightMeters * heightMeters);
 
 
-        var bmiResult = new MetricAssessmentDto(
-            Math.Round(
-                bmi,
-                PresentationPrecision,
-                MidpointRounding.AwayFromZero),
-            AvailableStatus,
-            BmiUnit);
+            bmiResult = new MetricAssessmentDto(
+               Math.Round(
+                   bmi,
+                   PresentationPrecision,
+                   MidpointRounding.AwayFromZero),
+               AvailableStatus,
+               BmiUnit);
+        }
 
 
         var weightChangeResult = measurements.Count < 2
@@ -86,6 +104,25 @@ public sealed class GetBodyMetricsAssessmentQueryHandler : IRequestHandler<GetBo
         return new BodyMetricsAssessmentDto(
             bmiResult,
             weightChangeResult);
+    }
+
+    private static int CalculateAge(DateOnly dateOfBirth)
+    {
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+
+        if (dateOfBirth > today)
+        {
+            return -1;
+        }
+
+        var age = today.Year - dateOfBirth.Year;
+
+        if (dateOfBirth > today.AddYears(-age))
+        {
+            age--;
+        }
+
+        return age;
     }
 
     private static BodyMetricsAssessmentDto CreateUnavailableAssessment()
