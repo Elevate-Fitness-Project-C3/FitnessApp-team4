@@ -70,6 +70,12 @@ builder.Services.AddMediatR(cfg =>
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 
+builder.Services.ConfigureHttpJsonOptions(options =>
+{
+    options.SerializerOptions.Converters.Add(
+        new JsonStringEnumConverter());
+});
+
 builder.Services.AddControllers()
     .AddJsonOptions(options =>
     {

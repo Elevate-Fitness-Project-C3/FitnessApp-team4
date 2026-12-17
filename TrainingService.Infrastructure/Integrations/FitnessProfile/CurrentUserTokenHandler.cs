@@ -10,18 +10,20 @@ public class CurrentUserTokenHandler(
         HttpRequestMessage request,
         CancellationToken cancellationToken)
     {
-        var authorizationHeader =
-            httpContextAccessor.HttpContext?
-                .Request.Headers.Authorization.ToString();
-
-        if (!string.IsNullOrWhiteSpace(authorizationHeader) &&
-            AuthenticationHeaderValue.TryParse(
-                authorizationHeader,
-                out var authenticationHeader) &&
-            string.Equals(authenticationHeader.Scheme, "Bearer", StringComparison.OrdinalIgnoreCase) &&
-            !string.IsNullOrWhiteSpace(authenticationHeader.Parameter))
+        if (request.Headers.Authorization is null)
         {
-            request.Headers.Authorization = authenticationHeader;
+            var authorizationHeaders =
+                httpContextAccessor.HttpContext?.Request.Headers.Authorization;
+
+            if (authorizationHeaders is { Count: 1 } headers &&
+                AuthenticationHeaderValue.TryParse(
+                    headers[0],
+                    out var authenticationHeader) &&
+                string.Equals(authenticationHeader.Scheme, "Bearer", StringComparison.OrdinalIgnoreCase) &&
+                !string.IsNullOrWhiteSpace(authenticationHeader.Parameter))
+            {
+                request.Headers.Authorization = authenticationHeader;
+            }
         }
 
         return base.SendAsync(request, cancellationToken);

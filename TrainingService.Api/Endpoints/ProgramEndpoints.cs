@@ -9,6 +9,7 @@ using TrainingService.Application.Programs.Commands.PublishProgram;
 using TrainingService.Application.Programs.Dtos;
 using TrainingService.Application.Programs.Queries.GetAll;
 using TrainingService.Application.Programs.Queries.GetById;
+using TrainingService.Application.Programs.Queries.GetRecommendedPrograms;
 
 namespace TrainingService.Api.Endpoints;
 
@@ -31,6 +32,20 @@ public static class ProgramEndpoints
         .WithName("GetAllPrograms")
         .Produces<ApiResponse<PaginatedResult<ProgramDto>>>(StatusCodes.Status200OK)
         .Produces<ApiResponse<PaginatedResult<ProgramDto>>>(StatusCodes.Status400BadRequest);
+
+        group.MapGet("/recommendations", async (
+            ISender sender,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await sender.Send(new GetRecommendedProgramsQuery(), cancellationToken);
+            return result.ToApiResponse();
+        })
+        .RequireAuthorization()
+        .WithName("GetRecommendedPrograms")
+        .Produces<ApiResponse<ProgramRecommendationsResponse>>(StatusCodes.Status200OK)
+        .Produces<ApiResponse<ProgramRecommendationsResponse>>(StatusCodes.Status401Unauthorized)
+        .Produces<ApiResponse<ProgramRecommendationsResponse>>(StatusCodes.Status403Forbidden)
+        .Produces<ApiResponse<ProgramRecommendationsResponse>>(StatusCodes.Status503ServiceUnavailable);
 
         group.MapGet("/{id:guid}", async (
             Guid id,
