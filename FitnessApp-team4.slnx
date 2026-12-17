@@ -4,6 +4,7 @@
     <Project Path="TrainingService.Application\TrainingService.Application.csproj" Type="Classic C#" />
     <Project Path="TrainingService.Domain\TrainingService.Domain.csproj" Type="Classic C#" />
     <Project Path="TrainingService.Infrastructure\TrainingService.Infrastructure.csproj" Type="Classic C#" />
+    <Project Path="TrainingService.Tests\TrainingService.Tests.csproj" Type="Classic C#" />
   </Folder>
 
   <Project Path="AuditService/AuditService.csproj" />
