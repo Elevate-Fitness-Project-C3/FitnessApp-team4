@@ -1,6 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Http.Resilience;
+using Polly;
 using TrainingService.Application.Common.Interfaces;
 using TrainingService.Infrastructure.Common.DetectorsDetectors;
 using TrainingService.Infrastructure.Integrations.FitnessProfile;
@@ -23,7 +25,7 @@ public static class DependencyInjection
         services.AddScoped<IUniqueConstraintViolationDetector, SqlServerUniqueConstraintViolationDetector>();
         services.AddScoped<IWorkoutSessionLock, WorkoutSessionLock>();
         services.AddScoped<IProgramLifecycleLock, ProgramLifecycleLock>();
-        
+
         services.AddTransient<CurrentUserTokenHandler>();
 
         services.AddHttpClient<IFitnessProfileClient, FitnessProfileClient>(client =>
@@ -35,9 +37,26 @@ public static class DependencyInjection
                         "FitnessProfileService BaseUrl is not configured.");
 
                 client.BaseAddress = new Uri(baseUrl);
-                client.Timeout = TimeSpan.FromSeconds(10);
+                // Let the resilience pipeline control per-attempt and total timeouts.
+                client.Timeout = Timeout.InfiniteTimeSpan;
             })
-            .AddHttpMessageHandler<CurrentUserTokenHandler>();
+            .AddHttpMessageHandler<CurrentUserTokenHandler>()
+            .AddStandardResilienceHandler(options =>
+            {
+                options.Retry.MaxRetryAttempts = 3;
+                options.Retry.BackoffType = DelayBackoffType.Exponential;
+                options.Retry.UseJitter = true;
+                options.Retry.Delay = TimeSpan.FromMilliseconds(200);
+                options.Retry.DisableForUnsafeHttpMethods();
+
+                options.AttemptTimeout.Timeout = TimeSpan.FromSeconds(3);
+                options.TotalRequestTimeout.Timeout = TimeSpan.FromSeconds(10);
+
+                options.CircuitBreaker.SamplingDuration = TimeSpan.FromSeconds(30);
+                options.CircuitBreaker.FailureRatio = 0.5;
+                options.CircuitBreaker.MinimumThroughput = 5;
+                options.CircuitBreaker.BreakDuration = TimeSpan.FromSeconds(15);
+            });
 
         return services;
     }
